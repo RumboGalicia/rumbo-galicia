@@ -24,7 +24,7 @@ Para probar una: `python3 scripts/build_data.py feed.zip sanxenxo`. Para activar
 - `scripts/build_mapa.py` — genera el plano de calles sin conexión (`www/mapa-offline.json`). `npm run mapa`.
 - `scripts/make_glyphs.mjs` — genera las letras del plano sin conexión (`www/lib/glyphs/`) a partir de Overpass. `npm run letras`.
 - `assets/` — icono y pantalla de arranque.
-- `store/` — logotipo en SVG (`logo-rumbo-galicia.svg`), del que salen los iconos. Faltan por redactar `FICHA-TIENDA.md` (textos, palabras clave, privacidad) y `WIDGET.md`, y las capturas.
+- `store/` — logotipo en SVG (`logo-rumbo-galicia.svg`), del que salen los iconos. `FICHA-TIENDA.md` (textos, privacidad, clasificación), `WIDGET.md` y capturas en `capturas/`.
 - `.github/workflows/horarios.yml` — actualización automática de horarios.
 
 ## 1. Rellenar lo pendiente

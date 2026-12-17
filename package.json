@@ -6,7 +6,7 @@
   "scripts": {
     "data": "python3 scripts/build_data.py feed.zip --todas",
     "serve": "npx http-server www -p 8080",
-    "assets": "npx @capacitor/assets generate --iconBackgroundColor '#0E6B78' --iconBackgroundColorDark '#0E6B78' --splashBackgroundColor '#0E6B78' --splashBackgroundColorDark '#0E6B78'",
+    "assets": "npx @capacitor/assets generate --android --ios --iconBackgroundColor \"#0E6B78\" --iconBackgroundColorDark \"#0E6B78\" --splashBackgroundColor \"#0E6B78\" --splashBackgroundColorDark \"#0E6B78\"",
     "native": "sh scripts/configurar-nativo.sh",
     "sync": "npx cap sync",
     "mapa": "python3 scripts/build_mapa.py",
