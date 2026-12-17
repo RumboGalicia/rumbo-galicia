@@ -113,5 +113,5 @@ out = dict(generated=datetime.date.today().isoformat(), zone=arg, zoneName=ZONA[
 today = int(datetime.date.today().strftime('%Y%m%d'))
 if len(lines) < 10 or len(T) < 1000 or dates[-1] < today:
     sys.exit(f'Datos sospechosos: {len(lines)} líneas, {len(T)} expediciones, última fecha {dates[-1]}. No se publican.')
-json.dump(out, open(os.path.join(HERE, '..', 'www', arg + '.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump(out, open(os.path.join(HERE, '..', 'www', arg + '.json'), 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
 print(f'{len(lines)} líneas, {len(S)} paradas, {len(T)} expediciones, fechas {dates[0]}–{dates[-1]}')

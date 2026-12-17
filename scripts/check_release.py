@@ -2,8 +2,8 @@
 """Comprueba que la app está lista para enviar a las tiendas. Uso: python3 scripts/check_release.py"""
 import json, re, datetime, pathlib, sys
 root = pathlib.Path(__file__).resolve().parent.parent
-html = (root/'www/index.html').read_text(); priv = (root/'www/privacidad.html').read_text()
-cfg = json.loads((root/'capacitor.config.json').read_text()); data = json.loads((root/'www/pontevedra.json').read_text())
+html = (root/'www/index.html').read_text(encoding='utf-8'); priv = (root/'www/privacidad.html').read_text(encoding='utf-8')
+cfg = json.loads((root/'capacitor.config.json').read_text(encoding='utf-8')); data = json.loads((root/'www/pontevedra.json').read_text(encoding='utf-8'))
 today = int(datetime.date.today().strftime('%Y%m%d'))
 checks = [
   ('Correo de contacto en privacidad.html', 'CORREO-DE-CONTACTO' not in priv),

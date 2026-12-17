@@ -3,3 +3,8 @@ feed.zip
 android/
 ios/
 .mapa-cache/
+keystore.properties
+*.jks
+*.keystore
+claves/
+icons/
