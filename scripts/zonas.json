@@ -1,0 +1,7 @@
+{
+  "_ayuda": "Cada zona genera www/<id>.json. 'prefijos' = códigos de concesión de la Xunta (route_short_name). 'concellos' = códigos INE de 5 cifras: se incluyen todas las líneas que paran en esos concellos. 'activa': false = preparada pero sin publicar.",
+  "pontevedra": { "nombre": "Pontevedra", "prefijos": ["XG628"], "activa": true },
+  "sanxenxo":   { "nombre": "Sanxenxo e O Grove", "concellos": ["36051", "36022"], "activa": false },
+  "cambados":   { "nombre": "Cambados e Arousa", "concellos": ["36006", "36059", "36027", "36060"], "activa": false },
+  "vilagarcia": { "nombre": "Vilagarcía de Arousa", "concellos": ["36060", "36058"], "activa": false }
+}

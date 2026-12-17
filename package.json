@@ -1,0 +1,28 @@
+{
+  "name": "rumbo-galicia",
+  "version": "3.13.0",
+  "private": true,
+  "description": "Horarios de autobuses urbanos y de parroquias de Pontevedra (ES/GL)",
+  "scripts": {
+    "data": "python3 scripts/build_data.py feed.zip --todas",
+    "serve": "npx http-server www -p 8080",
+    "assets": "npx @capacitor/assets generate --iconBackgroundColor '#0E6B78' --iconBackgroundColorDark '#0E6B78' --splashBackgroundColor '#0E6B78' --splashBackgroundColorDark '#0E6B78'",
+    "native": "sh scripts/configurar-nativo.sh",
+    "sync": "npx cap sync",
+    "mapa": "python3 scripts/build_mapa.py",
+    "letras": "node scripts/make_glyphs.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/geolocation": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0",
+    "@capacitor/share": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

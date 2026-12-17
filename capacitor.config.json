@@ -1,0 +1,12 @@
+{
+  "appId": "gal.rumbogalicia.app",
+  "appName": "Rumbo Galicia",
+  "webDir": "www",
+  "backgroundColor": "#0E6B78",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}
