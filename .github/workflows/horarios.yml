@@ -1,0 +1,51 @@
+name: Actualizar horarios y publicar
+
+on:
+  schedule:
+    - cron: '23 3 * * 1,4'   # lunes y jueves, ~04:23 en Galicia
+  workflow_dispatch:         # botón "Run workflow" para lanzarlo a mano
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Descargar el GTFS de la Xunta
+        env:
+          NAP_API_KEY: ${{ secrets.NAP_API_KEY }}
+        run: |
+          # Copia pública de MobilityDatabase (feed mdb-2821, se actualiza a diario)
+          if ! curl -fL --retry 3 -o feed.zip https://files.mobilitydatabase.org/mdb-2821/latest.zip; then
+            # Alternativa: directamente del Punto de Acceso Nacional (requiere clave gratuita)
+            test -n "$NAP_API_KEY"
+            curl -fL --retry 3 -H "ApiKey: $NAP_API_KEY" -o feed.zip https://nap.transportes.gob.es/api/Fichero/download/1584
+          fi
+      - name: Generar horarios de Pontevedra
+        run: python3 scripts/build_data.py feed.zip --todas   # falla (y no publica) si los datos parecen incompletos
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
