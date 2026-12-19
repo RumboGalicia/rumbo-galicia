@@ -1,0 +1,18 @@
+{
+  "_ayuda": "Código de concello del GTFS de la Xunta (primeras 5 cifras de zone_id) -> nombre exacto como aparece en la calculadora de tarifas de la Xunta. Añade aquí los concellos de cada zona nueva.",
+  "36002": "Barro",
+  "36005": "Caldas de Reis",
+  "36006": "Cambados",
+  "36022": "O Grove",
+  "36026": "Marín",
+  "36027": "Meaño",
+  "36028": "Meis",
+  "36038": "Pontevedra",
+  "36041": "Poio",
+  "36045": "Redondela",
+  "36046": "Ribadumia",
+  "36051": "Sanxenxo",
+  "36058": "Vilaboa",
+  "36060": "Vilagarcía de Arousa",
+  "36061": "Vilanova de Arousa"
+}
