@@ -17,8 +17,18 @@ ZONA = ZONAS[arg]
 zf = zipfile.ZipFile(sys.argv[1])
 R = lambda f: csv.DictReader(io.TextIOWrapper(zf.open(f), encoding='utf-8-sig'))
 
+CLIP = None   # concellos permitidos cuando se recortan líneas que salen de la zona
 if ZONA.get('prefijos'):
     routes = {r['route_id']: r for r in R('routes.txt') if r['route_short_name'].startswith(tuple(ZONA['prefijos']))}
+    if ZONA.get('cercanias'):   # líneas que unen la zona base con concellos cercanos, recortadas a ese tramo
+        base, near = set(ZONA['base']), set(ZONA['cercanias'])
+        CLIP = base | near
+        zof = {s['stop_id']: s['zone_id'][:5] for s in R('stops.txt')}
+        t2r = {t['trip_id']: t['route_id'] for t in R('trips.txt')}
+        rz = collections.defaultdict(set)
+        for r in R('stop_times.txt'): rz[t2r[r['trip_id']]].add(zof.get(r['stop_id']))
+        for r in R('routes.txt'):
+            if r['route_id'] not in routes and rz[r['route_id']] & base and rz[r['route_id']] & near: routes[r['route_id']] = r
 else:   # por concellos: líneas con alguna parada en la zona
     zstops = {s['stop_id'] for s in R('stops.txt') if s['zone_id'][:5] in set(ZONA['concellos'])}
     t2r = {t['trip_id']: t['route_id'] for t in R('trips.txt')}
@@ -28,6 +38,16 @@ trips = {t['trip_id']: t for t in R('trips.txt') if t['route_id'] in routes}
 st = collections.defaultdict(list)
 for row in R('stop_times.txt'):
     if row['trip_id'] in trips: st[row['trip_id']].append(row)
+CUT = {}   # trip_id -> (parada inicial, parada final) del tramo recortado
+if CLIP:
+    for tid in list(st):
+        if routes[trips[tid]['route_id']]['route_short_name'].startswith(tuple(ZONA['prefijos'])): continue
+        rows = sorted(st[tid], key=lambda r: int(r['stop_sequence']))
+        ok = [i for i, r in enumerate(rows) if zof.get(r['stop_id']) in CLIP]
+        if len(ok) < 2: del st[tid]; continue
+        rows = rows[ok[0]:ok[-1] + 1]; st[tid] = rows
+        CUT[tid] = (rows[0]['stop_id'], rows[-1]['stop_id'])
+    trips = {k: v for k, v in trips.items() if k in st}
 used = {r['stop_id'] for v in st.values() for r in v}
 stops = {s['stop_id']: s for s in R('stops.txt') if s['stop_id'] in used}
 services = {t['service_id'] for t in trips.values()}
@@ -88,10 +108,32 @@ for i, l in enumerate(oth):
     l['color'] = '#%02X%02X%02X' % tuple(int(c*255) for c in rgb)
 lidx = {l['code']: i for i, l in enumerate(lines)}
 sids = sorted(stops); sidx = {s: i for i, s in enumerate(sids)}
-S = [[stops[s]['stop_name'].strip(), round(float(stops[s]['stop_lat']), 5), round(float(stops[s]['stop_lon']), 5), stops[s]['stop_code']] for s in sids]
+# concello de cada parada y precios oficiales entre concellos (scripts/tarifas.json)
+CN = {k: v for k, v in json.load(open(os.path.join(HERE, 'concellos.json'), encoding='utf-8')).items() if not k.startswith('_')}
+TF = json.load(open(os.path.join(HERE, 'tarifas.json'), encoding='utf-8'))['precios'] if os.path.exists(os.path.join(HERE, 'tarifas.json')) else {}
+conc = sorted({CN[stops[s]['zone_id'][:5]] for s in sids if stops[s]['zone_id'][:5] in CN}); cix = {n: i for i, n in enumerate(conc)}
+cof = lambda s: cix.get(CN.get(stops[s]['zone_id'][:5]), -1)
+S = [[stops[s]['stop_name'].strip(), round(float(stops[s]['stop_lat']), 5), round(float(stops[s]['stop_lon']), 5), stops[s]['stop_code'], cof(s)] for s in sids]
+FARES = [[TF.get(f'{a}|{b}') for b in conc] for a in conc] if TF else []
 dates = sorted({x for v in svc.values() for x in v}); didx = {d: i for i, d in enumerate(dates)}
 svcids = sorted(svc); sv = {s: i for i, s in enumerate(svcids)}
 SV = [''.join('1' if d in set(svc[s]) else '0' for d in dates) for s in svcids]   # una cifra por fecha
+def near(pts, st_id):
+    la, lo = float(stops[st_id]['stop_lat']), float(stops[st_id]['stop_lon'])
+    return min(range(len(pts)), key=lambda i: (pts[i][0] - la) ** 2 + (pts[i][1] - lo) ** 2)
+for tid, (a, b) in CUT.items():   # cada tramo recortado usa su trozo de recorrido
+    sid = trips[tid]['shape_id']
+    if sid not in shp: continue
+    key = f"{sid}|{a}|{b}"
+    if key not in shp:
+        pts = [(p[1], p[2]) for p in sorted(shp[sid])]
+        i, j = near(pts, a), near(pts, b)
+        if j <= i: i, j = 0, len(pts) - 1
+        shp[key] = [(k, x, y) for k, (x, y) in enumerate(pts[i:j + 1])]
+    trips[tid] = dict(trips[tid], shape_id=key)
+used_sh = {t['shape_id'] for t in trips.values()}
+for k in list(shp):
+    if k not in used_sh: del shp[k]
 shids = sorted(shp); shx = {s: i for i, s in enumerate(shids)}
 SH = [[[round(a, 5), round(b, 5)] for a, b in rdp([(p[1], p[2]) for p in sorted(shp[s])], 0.00004)] for s in shids]
 pat, P, dl, DL, hs, H, T = {}, [], {}, [], {}, [], []
@@ -109,7 +151,7 @@ for tid, t in trips.items():
     T.append([pat[key], sv[t['service_id']], hs[h], tm[0], dl[d]])
 T.sort(key=lambda x: (x[0], x[3]))
 out = dict(generated=datetime.date.today().isoformat(), zone=arg, zoneName=ZONA['nombre'], dates=dates, lines=lines, stops=S, services=SV,
-           shapes=SH, patterns=P, deltas=DL, headsigns=H, trips=T)
+           shapes=SH, patterns=P, deltas=DL, headsigns=H, trips=T, concellos=conc, fares=FARES)
 today = int(datetime.date.today().strftime('%Y%m%d'))
 if len(lines) < 10 or len(T) < 1000 or dates[-1] < today:
     sys.exit(f'Datos sospechosos: {len(lines)} líneas, {len(T)} expediciones, última fecha {dates[-1]}. No se publican.')
