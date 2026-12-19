@@ -158,6 +158,10 @@ header h1{min-width:0}
 .lvbus{position:absolute;top:-6px;width:58px;height:31px;margin-left:-29px;transition:left 4s linear;z-index:2;filter:drop-shadow(0 3px 4px #0004)}
 .lvbus svg{width:58px;height:31px;display:block}
 .lvbus.go svg{animation:bob 1.1s ease-in-out infinite}
+/* 3.15.2: cabecera flotante */
+header{position:absolute!important;top:0;left:0;right:0;z-index:20}
+.view:not(#v-map){padding-top:var(--hh,140px);scroll-padding-top:var(--hcur,70px)}
+#v-map{top:var(--hcur,66px)}
 </style>
 </head>
 <body data-view="home">
@@ -176,8 +180,8 @@ header h1 small{display:block;font:600 13px/1.2 Overpass,sans-serif;color:var(--
 .tick b{font:700 20px/1 var(--head);color:var(--river);margin-left:auto;white-space:nowrap;flex:none}
 .tick .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ctx,.hstar,.hpill{display:none}
-header{transition:none}
-.tick{transition:opacity .2s;max-height:80px;overflow:hidden}
+header{transition:padding-bottom .25s ease}
+.tick{transition:max-height .25s ease,opacity .2s,margin .25s,padding .25s;max-height:80px;overflow:hidden}
 .sky{transition:opacity .2s,transform .25s ease;transform-origin:bottom}
 header h1 small{transition:opacity .2s}
 body.hc header{padding-bottom:10px;box-shadow:0 1px 0 var(--line),0 6px 16px #13262b12}
@@ -520,7 +524,7 @@ nav button[aria-current=page] svg{stroke:#13262B}
 <script src="lib/maplibre-gl.js"></script>
 <script>
 {
-const VERSION='3.15.1';
+const VERSION='3.15.2';
 const APP='Rumbo';   // nombre de la app: cámbialo aquí y en <title>
 const SOCIAL='https://forms.gle/V4G3DfDURH11qYMK9';   // formulario de votación de la próxima zona
 const TIKTOK='https://www.tiktok.com/@rumbo.galicia';
@@ -1184,17 +1188,17 @@ function updCtx(){
 }
 let hcLock=0;
 function setCompact(c){if(document.body.classList.contains('hc')===c)return;
-  const v=document.querySelector('.view.on')||$('v-'+view),h0=document.querySelector('header').offsetHeight;
-  document.body.classList.toggle('hc',c);updCtx();
-  /* 3.15.1: mantener el contenido quieto cuando la cabecera cambia de alto (evita el "salto") */
-  if(c&&v&&view!=='map'){const dh=h0-document.querySelector('header').offsetHeight;if(dh>0){v.scrollTop=Math.max(0,v.scrollTop-dh);lastY=v.scrollTop;acc=0;hcLock=performance.now()+350}}}
+  document.body.classList.toggle('hc',c);updCtx()}
+/* 3.15.2: la cabecera flota encima del contenido; al encogerse no mueve nada ni toca el desplazamiento */
+(()=>{const hd=document.querySelector('header'),m=document.querySelector('main');
+  const f=()=>{const h=hd.offsetHeight;m.style.setProperty('--hcur',h+'px');if(!document.body.classList.contains('hc'))m.style.setProperty('--hh',h+'px')};
+  f();new ResizeObserver(f).observe(hd);addEventListener('resize',f)})();
 let lastY=0,acc=0;
 document.querySelector('main').addEventListener('scroll',e=>{
   const el=e.target;if(!el.classList||!el.classList.contains('view')||view==='map')return;
   const y=el.scrollTop,d=y-lastY;lastY=y;
-  if(performance.now()<hcLock)return;
   if(y<30){acc=0;setCompact(false);return}
-  if(d>0){acc=Math.max(0,acc)+d;if(acc>28&&y>150)setCompact(true)}else if(d<0){acc=Math.min(0,acc)+d;if(acc<-70)setCompact(false)}
+  if(d>0){acc=Math.max(0,acc)+d;if(acc>28&&y>60)setCompact(true)}else if(d<0){acc=Math.min(0,acc)+d;if(acc<-70)setCompact(false)}
 },true);
 $('ctx').onclick=()=>{const v=$('v-'+view);if(v)v.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setCompact(false);if(view==='routes')setTimeout(()=>$('rto')&&$('rto').focus(),250)};
 $('hstar').onclick=()=>{if(view==='detail'&&cur&&cur.t==='stop'){toggleFav(cur.s);render('detail',true);updCtx()}};
