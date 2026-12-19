@@ -176,8 +176,8 @@ header h1 small{display:block;font:600 13px/1.2 Overpass,sans-serif;color:var(--
 .tick b{font:700 20px/1 var(--head);color:var(--river);margin-left:auto;white-space:nowrap;flex:none}
 .tick .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ctx,.hstar,.hpill{display:none}
-header{transition:padding-bottom .25s ease}
-.tick{transition:max-height .25s ease,opacity .2s,margin .25s,padding .25s;max-height:80px;overflow:hidden}
+header{transition:none}
+.tick{transition:opacity .2s;max-height:80px;overflow:hidden}
 .sky{transition:opacity .2s,transform .25s ease;transform-origin:bottom}
 header h1 small{transition:opacity .2s}
 body.hc header{padding-bottom:10px;box-shadow:0 1px 0 var(--line),0 6px 16px #13262b12}
@@ -520,7 +520,7 @@ nav button[aria-current=page] svg{stroke:#13262B}
 <script src="lib/maplibre-gl.js"></script>
 <script>
 {
-const VERSION='3.15.0';
+const VERSION='3.15.1';
 const APP='Rumbo';   // nombre de la app: cámbialo aquí y en <title>
 const SOCIAL='https://forms.gle/V4G3DfDURH11qYMK9';   // formulario de votación de la próxima zona
 const TIKTOK='https://www.tiktok.com/@rumbo.galicia';
@@ -1182,13 +1182,19 @@ function updCtx(){
   if(st){const f=favs.includes(D.stops[cur.s][3]);hs.textContent=f?'★':'☆';hs.setAttribute('aria-pressed',String(f));hs.setAttribute('aria-label',f?t('favDel'):t('favAdd'))}
   updMini();if(typeof hlRender==='function')hlRender();try{skyUpdate()}catch(e){}
 }
-function setCompact(c){if(document.body.classList.contains('hc')===c)return;document.body.classList.toggle('hc',c);updCtx()}
+let hcLock=0;
+function setCompact(c){if(document.body.classList.contains('hc')===c)return;
+  const v=document.querySelector('.view.on')||$('v-'+view),h0=document.querySelector('header').offsetHeight;
+  document.body.classList.toggle('hc',c);updCtx();
+  /* 3.15.1: mantener el contenido quieto cuando la cabecera cambia de alto (evita el "salto") */
+  if(c&&v&&view!=='map'){const dh=h0-document.querySelector('header').offsetHeight;if(dh>0){v.scrollTop=Math.max(0,v.scrollTop-dh);lastY=v.scrollTop;acc=0;hcLock=performance.now()+350}}}
 let lastY=0,acc=0;
 document.querySelector('main').addEventListener('scroll',e=>{
   const el=e.target;if(!el.classList||!el.classList.contains('view')||view==='map')return;
   const y=el.scrollTop,d=y-lastY;lastY=y;
+  if(performance.now()<hcLock)return;
   if(y<30){acc=0;setCompact(false);return}
-  if(d>0){acc=Math.max(0,acc)+d;if(acc>28)setCompact(true)}else if(d<0){acc=Math.min(0,acc)+d;if(acc<-70)setCompact(false)}
+  if(d>0){acc=Math.max(0,acc)+d;if(acc>28&&y>150)setCompact(true)}else if(d<0){acc=Math.min(0,acc)+d;if(acc<-70)setCompact(false)}
 },true);
 $('ctx').onclick=()=>{const v=$('v-'+view);if(v)v.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setCompact(false);if(view==='routes')setTimeout(()=>$('rto')&&$('rto').focus(),250)};
 $('hstar').onclick=()=>{if(view==='detail'&&cur&&cur.t==='stop'){toggleFav(cur.s);render('detail',true);updCtx()}};
