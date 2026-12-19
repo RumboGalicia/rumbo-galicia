@@ -16,7 +16,7 @@ Paquete: `gal.rumbogalicia.app` · Versión: 3.13.0 (código 1) · Android 6.0 o
 | Categoría | **Viajes y guía local** |
 | Etiquetas sugeridas | Transporte público, Mapas, Viajes |
 | Tipo | Aplicación · Gratuita · Sin anuncios · Sin compras en la app |
-| Correo de contacto | sergiofenta@gmail.com |
+| Correo de contacto | rumbogalicia@outlook.com |
 | Sitio web | https://rumbogalicia.github.io/rumbo-galicia/ |
 | Política de privacidad | https://rumbogalicia.github.io/rumbo-galicia/privacidad.html |
 
