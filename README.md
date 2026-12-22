@@ -1,7 +1,7 @@
 # Rumbo Galicia
 
-App de horarios programados de los autobuses urbanos (L1, L2), de parroquias y escolares de Pontevedra, y de Caldas, Barro y Vilagarcía, en español y gallego.
-Hecha con HTML + Capacitor para Google Play y App Store, y también como web instalable. Versión 3.17.0.
+App de horarios programados de los autobuses urbanos (L1, L2), de parroquias y escolares de Pontevedra, y de Caldas, Barro, Vilagarcía y A Estrada, en español y gallego.
+Hecha con HTML + Capacitor para Google Play y App Store, y también como web instalable. Versión 3.18.0.
 
 ## Cambiar el nombre de la app
 El nombre definitivo es «Rumbo Galicia». Si algún día cambia: `const APP` y `<title>`/`#appname` en `www/index.html`,
@@ -10,7 +10,8 @@ El nombre definitivo es «Rumbo Galicia». Si algún día cambia: `const APP` y 
 ## Zonas (expansión por las Rías Baixas)
 `scripts/zonas.json` define las zonas. Cada una genera `www/<id>.json`:
 - `pontevedra` (activa): concesión XG628 completa (urbanas L1/L2, parroquias y escolares) más las líneas que la unen con los
-  concellos de `cercanias` (Caldas, Barro y Vilagarcía). `extension` añade todas las líneas de Vilagarcía, con el recorrido hasta
+  concellos de `cercanias` (Caldas, Barro, Vilagarcía, A Estrada y Santiago). `extension` añade todas las líneas de A Estrada (con el recorrido hasta
+  Santiago, Teo, Vedra, Cuntis, Silleda y Forcarei) y las de Vilagarcía, con el recorrido hasta
   Vilanova, A Illa y Catoira. Si dos paradas de sitios distintos se llaman igual, la de fuera de Pontevedra lleva el concello detrás.
 - `sanxenxo`, `cambados` (preparadas, `"activa": false`): todas las líneas que paran en esos concellos.
 Para probar una: `python3 scripts/build_data.py feed.zip sanxenxo`. Para activarla, pon `"activa": true`
@@ -74,8 +75,8 @@ Textos, palabras clave, respuestas de privacidad y capturas en `store/`.
   citar la fuente, indicar que los datos están procesados, mostrar «Powered by MITRAMS» con enlace y no sugerir respaldo oficial.
   La app lo hace en la pantalla de Información.
 - Mapa: © colaboradores de OpenStreetMap, teselas de OpenFreeMap / OpenMapTiles. MapLibre GL (BSD-3). Overpass (SIL OFL).
-- Plano sin conexión (`www/mapa-offline.json`, 4,2 MB): calles, ría y ríos, zonas verdes, edificios (todos en el centro,
-  solo los grandes fuera) y barrios de dos cajas, Pontevedra y Vilagarcía (`ZONAS` en el script). Datos de OpenStreetMap (ODbL) tal como los
+- Plano sin conexión (`www/mapa-offline.json`, 4,8 MB): calles, ría y ríos, zonas verdes, edificios (todos en el centro,
+  solo los grandes fuera) y barrios de tres cajas, Pontevedra, Vilagarcía y A Estrada (`ZONAS` en el script). Datos de OpenStreetMap (ODbL) tal como los
   publica Overture Maps (versión indicada en `RELEASE` dentro del script). Se usa si OpenFreeMap no carga o si falla
   con el mapa abierto (3 teselas fallidas). Para regenerarlo:
   `pip install duckdb==2.0.0 duckdb-extension-httpfs==2.0.0 duckdb-extension-spatial==2.0.0 shapely && npm run mapa`.

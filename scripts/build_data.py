@@ -32,7 +32,7 @@ if ZONA.get('prefijos'):
             if r['route_id'] in routes: continue
             z = rz[r['route_id']]
             for c, vec in ZONA.get('extension', {}).items():   # todas las líneas de ese concello, hasta los concellos vecinos
-                if c in z: routes[r['route_id']] = r; EXT[r['route_id']] = CLIP | set(vec)
+                if c in z: routes[r['route_id']] = r; EXT[r['route_id']] = EXT.get(r['route_id'], CLIP) | set(vec)
             if z & base and z & near: routes[r['route_id']] = r
 else:   # por concellos: líneas con alguna parada en la zona
     zstops = {s['stop_id'] for s in R('stops.txt') if s['zone_id'][:5] in set(ZONA['concellos'])}
@@ -96,10 +96,11 @@ def limpia(n):
     if n != n.upper() or ' ' not in n and len(n) < 5: return n
     return ' '.join(w if '.' in w or w in ('IES', 'CEIP', 'CPI', 'CPR') else w.lower() if i and w.lower() in SMALL else re.sub(r'[^\W\d_]+', lambda m: m[0].capitalize(), w)
                     for i, w in enumerate(n.split(' ')))
-EXTC = {}   # línea -> código del concello con 'extension' en el que para (la app las agrupa)
+EXTC = {}   # línea -> código del concello con 'extension' en el que para (si son varios, el primero de zonas.json); la app las agrupa
 for tid, rows in st.items():
-    for c in ZONA.get('extension', {}):
-        if trips[tid]['route_id'] in EXT and any(zof.get(r['stop_id']) == c for r in rows): EXTC[routes[trips[tid]['route_id']]['route_short_name']] = c
+    if trips[tid]['route_id'] not in EXT: continue
+    code, para = routes[trips[tid]['route_id']]['route_short_name'], {zof.get(r['stop_id']) for r in rows}
+    EXTC[code] = next(c for c in ZONA['extension'] if c in para or c == EXTC.get(code))
 cnt = collections.Counter((routes[t['route_id']]['route_short_name'], routes[t['route_id']]['route_long_name']) for t in trips.values())
 URB = {32: ('L1', '#B83A3A'), 33: ('L2', '#3557C0')}
 lines = []
@@ -109,7 +110,7 @@ for c in sorted({k[0] for k in cnt}):
     n = int(c[-3:]) if c[-3:].isdigit() else 0; lab = URB.get(n, (str(n),))[0] if c.startswith('XG628') else (str(n) if c.startswith(tuple(ZONA.get('prefijos', ['~']))) else c.replace('XG', ''))
     kind = 'urbana' if c.startswith('XG628') and n in URB else ('escolar' if re.search(r'\b(IES|CEIP|CPI|CPR|Colexio|Escola Naval)\b', name, re.I) else 'parroquial')
     lines.append(dict(code=c, label=lab, name=name, kind=kind, trips=sum(v for k, v in cnt.items() if k[0] == c)))
-    if kind == 'parroquial' and c in EXTC: lines[-1]['zona'] = EXTC[c]
+    if kind != 'urbana' and c in EXTC: lines[-1]['zona'] = EXTC[c]
 oth = [l for l in lines if l['kind'] != 'urbana']
 for l in lines:
     if l['kind'] == 'urbana': l['color'] = URB[int(l['code'][-3:])][1]
@@ -133,7 +134,7 @@ cof = lambda s: cix.get(CN.get(stops[s]['zone_id'][:5]), -1)
 # nombres: sin mayúsculas sostenidas, y con el concello detrás si el mismo nombre existe en dos sitios distintos
 # (la app trata las paradas con el mismo nombre como un solo lugar)
 NM = {s: limpia(stops[s]['stop_name']) for s in sids}
-CORTO = {'Vilagarcía de Arousa': 'Vilagarcía', 'Vilanova de Arousa': 'Vilanova', 'Caldas de Reis': 'Caldas', 'A Illa de Arousa': 'A Illa'}
+CORTO = {'Vilagarcía de Arousa': 'Vilagarcía', 'Vilanova de Arousa': 'Vilanova', 'Caldas de Reis': 'Caldas', 'A Illa de Arousa': 'A Illa', 'Santiago de Compostela': 'Santiago'}
 groups = collections.defaultdict(list)
 for s in sids: groups[NM[s].lower()].append(s)
 def metros(a, b):
