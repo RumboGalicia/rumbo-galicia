@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera www/mapa-offline.json: plano ligero de Pontevedra para usar sin conexión.
+"""Genera www/mapa-offline.json: plano ligero de Pontevedra y Vilagarcía para usar sin conexión.
 
 Datos: Overture Maps (temas transportation, base, buildings y divisions), que en estas
 capas procede de OpenStreetMap (ODbL). Atribución obligatoria: © OpenStreetMap, Overture Maps.
@@ -16,7 +16,12 @@ from shapely.ops import linemerge, unary_union
 from shapely import clip_by_rect
 
 RELEASE = '2026-11-18.0'
-W, S, E, N = -8.75, 42.38, -8.55, 42.48       # caja de Pontevedra
+ZONAS = {   # caja (oeste, sur, este, norte) y centro urbano, donde se dibujan también los edificios medianos
+    'pontevedra': ((-8.75, 42.38, -8.55, 42.48), (-8.665, 42.41, -8.615, 42.445)),
+    'vilagarcia': ((-8.82, 42.55, -8.71, 42.65), (-8.785, 42.585, -8.745, 42.622)),
+}
+W, S, E, N = ZONAS['pontevedra'][0]
+CENTRO = ZONAS['pontevedra'][1]
 OUT = os.path.join(os.path.dirname(__file__), '..', 'www', 'mapa-offline.json')
 
 def download(cache):
@@ -88,7 +93,7 @@ def build(cache):
         if g.geom_type not in ('Polygon', 'MultiPolygon'): continue
         a = g.area * 111320 * 82200            # m² aproximados a 42.4° N
         cx, cy = g.centroid.x, g.centroid.y
-        centro = -8.665 < cx < -8.615 and 42.41 < cy < 42.445
+        centro = CENTRO[0] < cx < CENTRO[2] and CENTRO[1] < cy < CENTRO[3]
         if a > 2500 or (centro and a > 120):
             add(g, 1.5*M, l='b')
     # calles: se unen los tramos con el mismo nombre y tipo para que las etiquetas salgan bien
@@ -111,11 +116,12 @@ def build(cache):
     for s, c, n, g in rows(cache, 'places'):
         if n and s in ('macrohood', 'neighborhood') or (s == 'locality' and c in ('city', 'town', 'village')):
             add(g, 0, l='pl', k=('c' if c == 'city' else 't' if c in ('town', 'village') or s == 'macrohood' else 'n'), n=n)
+def save():
     order = {'w': 0, 'g': 1, 'pz': 2, 'wl': 3, 'b': 4, 'rw': 5, 'rd': 6, 'pl': 7}
     feats.sort(key=lambda f: order[f['properties']['l']])
     out = {'type': 'FeatureCollection',
            'attribution': '© OpenStreetMap contributors (ODbL), Overture Maps Foundation',
-           'release': RELEASE, 'bbox': [W, S, E, N], 'features': feats}
+           'release': RELEASE, 'bbox': [min(z[0][0] for z in ZONAS.values()), min(z[0][1] for z in ZONAS.values()), max(z[0][2] for z in ZONAS.values()), max(z[0][3] for z in ZONAS.values())], 'features': feats}
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     print(f'{OUT}: {len(feats)} elementos, {os.path.getsize(OUT)/1e6:.2f} MB', file=sys.stderr)
@@ -125,6 +131,8 @@ if __name__ == '__main__':
     ap.add_argument('--cache', default=None)
     a = ap.parse_args()
     cache = a.cache or os.path.join(os.path.dirname(OUT), '..', '.mapa-cache')
-    os.makedirs(cache, exist_ok=True)
-    download(cache)
-    build(cache)
+    for z, (caja, centro) in ZONAS.items():
+        W, S, E, N = caja; CENTRO = centro
+        d = os.path.join(cache, z); os.makedirs(d, exist_ok=True)
+        download(d); build(d)
+    save()
