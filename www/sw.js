@@ -3,7 +3,7 @@
    - Resto de archivos propios (librerías, fuentes, mapa sin conexión, iconos): primero la copia guardada.
    - Los mapas en línea (OpenFreeMap) y las rutas a pie (OSRM) no se guardan: siempre van a la red. */
 
-const VERSION = 'rg-v2';
+const VERSION = 'rg-v3';
 const SHELL = [
   './',
   'index.html',

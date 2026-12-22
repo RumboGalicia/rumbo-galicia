@@ -17,6 +17,7 @@ ZONA = ZONAS[arg]
 zf = zipfile.ZipFile(sys.argv[1])
 R = lambda f: csv.DictReader(io.TextIOWrapper(zf.open(f), encoding='utf-8-sig'))
 
+EXT = {}      # route_id -> concellos permitidos en las líneas de un concello con 'extension'
 CLIP = None   # concellos permitidos cuando se recortan líneas que salen de la zona
 if ZONA.get('prefijos'):
     routes = {r['route_id']: r for r in R('routes.txt') if r['route_short_name'].startswith(tuple(ZONA['prefijos']))}
@@ -28,7 +29,11 @@ if ZONA.get('prefijos'):
         rz = collections.defaultdict(set)
         for r in R('stop_times.txt'): rz[t2r[r['trip_id']]].add(zof.get(r['stop_id']))
         for r in R('routes.txt'):
-            if r['route_id'] not in routes and rz[r['route_id']] & base and rz[r['route_id']] & near: routes[r['route_id']] = r
+            if r['route_id'] in routes: continue
+            z = rz[r['route_id']]
+            for c, vec in ZONA.get('extension', {}).items():   # todas las líneas de ese concello, hasta los concellos vecinos
+                if c in z: routes[r['route_id']] = r; EXT[r['route_id']] = CLIP | set(vec)
+            if z & base and z & near: routes[r['route_id']] = r
 else:   # por concellos: líneas con alguna parada en la zona
     zstops = {s['stop_id'] for s in R('stops.txt') if s['zone_id'][:5] in set(ZONA['concellos'])}
     t2r = {t['trip_id']: t['route_id'] for t in R('trips.txt')}
@@ -43,7 +48,7 @@ if CLIP:
     for tid in list(st):
         if routes[trips[tid]['route_id']]['route_short_name'].startswith(tuple(ZONA['prefijos'])): continue
         rows = sorted(st[tid], key=lambda r: int(r['stop_sequence']))
-        ok = [i for i, r in enumerate(rows) if zof.get(r['stop_id']) in CLIP]
+        ok = [i for i, r in enumerate(rows) if zof.get(r['stop_id']) in EXT.get(trips[tid]['route_id'], CLIP)]
         if len(ok) < 2: del st[tid]; continue
         rows = rows[ok[0]:ok[-1] + 1]; st[tid] = rows
         CUT[tid] = (rows[0]['stop_id'], rows[-1]['stop_id'])
@@ -85,14 +90,26 @@ def rdp(pts, eps):
         if d > dmax: dmax, ix = d, i
     return rdp(pts[:ix+1], eps)[:-1] + rdp(pts[ix:], eps) if dmax > eps else [pts[0], pts[-1]]
 
+SMALL = {'de', 'do', 'da', 'dos', 'das', 'e'}
+def limpia(n):
+    n = re.sub(r'\s+', ' ', n.strip())
+    if n != n.upper() or ' ' not in n and len(n) < 5: return n
+    return ' '.join(w if '.' in w or w in ('IES', 'CEIP', 'CPI', 'CPR') else w.lower() if i and w.lower() in SMALL else re.sub(r'[^\W\d_]+', lambda m: m[0].capitalize(), w)
+                    for i, w in enumerate(n.split(' ')))
+EXTC = {}   # línea -> código del concello con 'extension' en el que para (la app las agrupa)
+for tid, rows in st.items():
+    for c in ZONA.get('extension', {}):
+        if trips[tid]['route_id'] in EXT and any(zof.get(r['stop_id']) == c for r in rows): EXTC[routes[trips[tid]['route_id']]['route_short_name']] = c
 cnt = collections.Counter((routes[t['route_id']]['route_short_name'], routes[t['route_id']]['route_long_name']) for t in trips.values())
 URB = {32: ('L1', '#B83A3A'), 33: ('L2', '#3557C0')}
 lines = []
 for c in sorted({k[0] for k in cnt}):
     name = re.sub(r'^[A-ZÑ]{2,4}:\s*', '', max((n, k[1]) for k, n in cnt.items() if k[0] == c)[1])
+    name = '-'.join(limpia(x) if len(x.strip()) > 3 else x for x in name.split('-'))
     n = int(c[-3:]) if c[-3:].isdigit() else 0; lab = URB.get(n, (str(n),))[0] if c.startswith('XG628') else (str(n) if c.startswith(tuple(ZONA.get('prefijos', ['~']))) else c.replace('XG', ''))
-    kind = 'urbana' if c.startswith('XG628') and n in URB else ('escolar' if re.search(r'\b(IES|CEIP|Escola Naval)\b', name) else 'parroquial')
+    kind = 'urbana' if c.startswith('XG628') and n in URB else ('escolar' if re.search(r'\b(IES|CEIP|CPI|CPR|Colexio|Escola Naval)\b', name, re.I) else 'parroquial')
     lines.append(dict(code=c, label=lab, name=name, kind=kind, trips=sum(v for k, v in cnt.items() if k[0] == c)))
+    if kind == 'parroquial' and c in EXTC: lines[-1]['zona'] = EXTC[c]
 oth = [l for l in lines if l['kind'] != 'urbana']
 for l in lines:
     if l['kind'] == 'urbana': l['color'] = URB[int(l['code'][-3:])][1]
@@ -113,7 +130,28 @@ CN = {k: v for k, v in json.load(open(os.path.join(HERE, 'concellos.json'), enco
 TF = json.load(open(os.path.join(HERE, 'tarifas.json'), encoding='utf-8'))['precios'] if os.path.exists(os.path.join(HERE, 'tarifas.json')) else {}
 conc = sorted({CN[stops[s]['zone_id'][:5]] for s in sids if stops[s]['zone_id'][:5] in CN}); cix = {n: i for i, n in enumerate(conc)}
 cof = lambda s: cix.get(CN.get(stops[s]['zone_id'][:5]), -1)
-S = [[stops[s]['stop_name'].strip(), round(float(stops[s]['stop_lat']), 5), round(float(stops[s]['stop_lon']), 5), stops[s]['stop_code'], cof(s)] for s in sids]
+# nombres: sin mayúsculas sostenidas, y con el concello detrás si el mismo nombre existe en dos sitios distintos
+# (la app trata las paradas con el mismo nombre como un solo lugar)
+NM = {s: limpia(stops[s]['stop_name']) for s in sids}
+CORTO = {'Vilagarcía de Arousa': 'Vilagarcía', 'Vilanova de Arousa': 'Vilanova', 'Caldas de Reis': 'Caldas', 'A Illa de Arousa': 'A Illa'}
+groups = collections.defaultdict(list)
+for s in sids: groups[NM[s].lower()].append(s)
+def metros(a, b):
+    a, b = stops[a], stops[b]; la, lo = float(a['stop_lat']), float(a['stop_lon'])
+    return ((la - float(b['stop_lat'])) ** 2 + ((lo - float(b['stop_lon'])) * 0.74) ** 2) ** .5 * 111320
+for g in groups.values():
+    cs = []   # grupos de paradas a menos de 800 m entre sí
+    for s in g:
+        hit = [c for c in cs if any(metros(s, x) < 800 for x in c)]
+        cs = [c for c in cs if c not in hit] + [sum(hit, [s])]
+    if len(cs) < 2: continue
+    for c in cs:
+        z = collections.Counter(stops[s]['zone_id'][:5] for s in c).most_common(1)[0][0]
+        if z in set(ZONA.get('base', [])) or z not in CN: continue   # la zona base conserva el nombre
+        k = CORTO.get(CN[z], CN[z])
+        if k.lower() not in NM[c[0]].lower():
+            for s in c: NM[s] += ', ' + k
+S = [[NM[s], round(float(stops[s]['stop_lat']), 5), round(float(stops[s]['stop_lon']), 5), stops[s]['stop_code'], cof(s)] for s in sids]
 FARES = [[TF.get(f'{a}|{b}') for b in conc] for a in conc] if TF else []
 dates = sorted({x for v in svc.values() for x in v}); didx = {d: i for i, d in enumerate(dates)}
 svcids = sorted(svc); sv = {s: i for i, s in enumerate(svcids)}
@@ -146,7 +184,7 @@ for tid, t in trips.items():
     tm = [hm(r['departure_time'] or r['arrival_time']) for r in rows]
     d = tuple(x - tm[0] for x in tm)
     if d not in dl: dl[d] = len(DL); DL.append(list(d))
-    h = t['trip_headsign'].strip() or S[seq[-1]][0]
+    h = t['trip_headsign'].strip() or S[seq[-1]][0]; h = limpia(h)
     if h not in hs: hs[h] = len(H); H.append(h)
     T.append([pat[key], sv[t['service_id']], hs[h], tm[0], dl[d]])
 T.sort(key=lambda x: (x[0], x[3]))

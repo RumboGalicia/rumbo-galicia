@@ -1,8 +1,8 @@
 {
   "name": "rumbo-galicia",
-  "version": "3.16.0",
+  "version": "3.17.0",
   "private": true,
-  "description": "Horarios de autobuses urbanos y de parroquias de Pontevedra (ES/GL)",
+  "description": "Horarios de autobuses urbanos y de parroquias de Pontevedra, Caldas, Barro y Vilagarcía (ES/GL)",
   "scripts": {
     "data": "python3 scripts/build_data.py feed.zip --todas",
     "serve": "npx http-server www -p 8080",
