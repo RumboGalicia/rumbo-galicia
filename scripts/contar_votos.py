@@ -10,7 +10,7 @@ Las zonas ya disponibles se leen de OZ_ON en www/index.html, para no repetir la 
 import collections, csv, datetime, json, os, re, sys, unicodedata
 
 MINIMO, MAX_MIN = 25, 5
-CORTE = datetime.datetime(2026, 12, 25)   # día en que se publica «Pide tu zona»
+CORTE = datetime.datetime(2026, 12, 24, 11, 30)   # desde entonces el formulario no pide iniciar sesión
 WWW = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'www')
 SALIDA = os.path.join(WWW, 'votos.json')
 
