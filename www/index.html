@@ -3158,13 +3158,14 @@ body:is([data-view=routes],[data-view=news],[data-view=lines],[data-view=stops])
 @media not all and (min-width:768px) and (min-height:500px){
 body nav{left:50%;right:auto;width:min(calc(100% - 44px),380px);transform:translateX(-50%);bottom:max(12px,calc(env(safe-area-inset-bottom) - 8px));padding:4px;border:0;border-radius:999px;background:light-dark(#FFFFFFD6,#17282ED6);box-shadow:0 8px 26px light-dark(#13262b24,#0008),inset 0 0 0 1px light-dark(#ffffffa6,#ffffff1c)}
 body[data-view=map] nav{background:light-dark(#FFFFFFF0,#17282EF0)}
-body nav button{height:calc(32px + 13px*var(--ts));border-radius:999px;overflow:hidden;transition:height .3s cubic-bezier(.32,.72,0,1)}
+body nav button{height:calc(32px + 13px*var(--ts));border-radius:999px}
 body nav button svg{width:21px;height:21px;flex:none}
 .nind{top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);height:auto;border-radius:999px;background:light-dark(#0E6B7817,#ffffff17)}
 #nv-dot{top:5px}
-body.hc:not([data-view=map]) nav{width:min(calc(100% - 120px),270px)}
-body nav{transition:width .3s cubic-bezier(.32,.72,0,1)}
-body.hc:not([data-view=map]) nav button{height:38px;font-size:0;gap:0}
+body nav{transform-origin:50% 100%;transition:transform .3s cubic-bezier(.32,.72,0,1)}
+body nav button span:not(#nv-dot){transition:opacity .2s}body nav button svg{transition:transform .3s cubic-bezier(.32,.72,0,1)!important}
+body.hc:not([data-view=map]) nav{transform:translateX(-50%) scale(.84)}
+body.hc:not([data-view=map]) nav button span:not(#nv-dot){opacity:0}body.hc:not([data-view=map]) nav button svg{transform:translateY(8px) scale(1.12)!important}
 }
 @media (prefers-reduced-transparency:reduce){body nav{background:var(--card)!important}}
 /* mapa de Galicia */
