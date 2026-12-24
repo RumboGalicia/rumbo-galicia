@@ -1,5 +1,5 @@
 /* Rumbo Galicia: service worker para que la app funcione sin conexión una vez instalada.
-   - Páginas y horarios (index.html, pontevedra.json, avisos.json): primero red, y si no hay conexión, la copia guardada.
+   - Páginas y horarios (index.html, pontevedra.json, avisos.json, votos.json): primero red, y si no hay conexión, la copia guardada.
    - Resto de archivos propios (librerías, fuentes, mapa sin conexión, iconos): primero la copia guardada.
    - Los mapas en línea (OpenFreeMap) y las rutas a pie (OSRM) no se guardan: siempre van a la red. */
 
@@ -15,7 +15,7 @@ const SHELL = [
   'lib/maplibre-gl.js',
   'lib/maplibre-gl.css'
 ];
-const NETWORK_FIRST = ['index.html', 'pontevedra.json', 'avisos.json', 'privacidad.html'];
+const NETWORK_FIRST = ['index.html', 'pontevedra.json', 'avisos.json', 'votos.json', 'privacidad.html'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
