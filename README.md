@@ -23,6 +23,7 @@ Para probar una: `python3 scripts/build_data.py feed.zip sanxenxo`. Para activar
 - `scripts/check_release.py` — comprueba que todo está listo antes de enviar a las tiendas.
 - `scripts/configurar-nativo.sh` — añade los permisos de ubicación a los proyectos Android/iOS.
 - `scripts/make_icon.py` — regenera el icono y la pantalla de arranque.
+- `scripts/galicia/` — (1 a 3, en orden) genera `www/galicia.json`, Galicia entera por concellos.
 - `scripts/build_mapa.py` — genera el plano de calles sin conexión (`www/mapa-offline.json`). `npm run mapa`.
 - `scripts/make_glyphs.mjs` — genera las letras del plano sin conexión (`www/lib/glyphs/`) a partir de Overpass. `npm run letras`.
 - `assets/` — icono y pantalla de arranque.

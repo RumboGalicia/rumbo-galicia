@@ -3,7 +3,7 @@
    - Resto de archivos propios (librerías, fuentes, mapa sin conexión, iconos): primero la copia guardada.
    - Los mapas en línea (OpenFreeMap) y las rutas a pie (OSRM) no se guardan: siempre van a la red. */
 
-const VERSION = 'rg-v4';
+const VERSION = 'rg-v5';
 const SHELL = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const SHELL = [
   'pontevedra.json',
   'avisos.json',
   'mapa-offline.json',
+  'galicia.json',
   'icon.png',
   'lib/maplibre-gl.js',
   'lib/maplibre-gl.css'

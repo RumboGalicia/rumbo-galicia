@@ -347,6 +347,7 @@ button,.row,.grp,.qc,.pill,.hero,.askbox,.trip{touch-action:manipulation}
     <button id="zi" aria-label="Acercar">+</button><button id="zo" aria-label="Alejar">−</button>
   </div>
   <div class="hint" id="hint"></div><div class="bnote" id="bnote" hidden></div>
+  <button class="galb" id="galb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l3-5 5 1 5-1 2 5-1 6-3 5-7-1-4 1-1-6z"/></svg><span></span></button><div id="csheet" class="csheet" hidden></div>
   <div id="lcard" hidden></div>
   <div id="lpick" hidden></div>
   <div id="sheet" hidden></div>
@@ -747,31 +748,64 @@ function setupGL(){
   const tryMap=(style,wait)=>new Promise(res=>{
     let done=false,loaded=false,m;
     const fin=ok=>{if(done)return;done=true;if(!ok){try{m&&m.remove()}catch(_){}}res(ok)};
-    try{m=new maplibregl.Map({container:'gl',style,transformRequest:(u,rt)=>rt==='Glyphs'&&glyphAlt?{url:u.replace(/\.pbf(\?.*)?$/,'.pbf.json')}:undefined,center:zone==='vila'?[-8.766,42.597]:zone==='arou'?[-8.832,42.562]:[-8.642,42.428],zoom:13.6,minZoom:10,maxBounds:[[-9.05,42.25],[-8.35,42.75]],attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false,cooperativeGestures:false})}catch(e){return fin(false)}
+    try{m=new maplibregl.Map({container:'gl',style,transformRequest:(u,rt)=>rt==='Glyphs'&&glyphAlt?{url:u.replace(/\.pbf(\?.*)?$/,'.pbf.json')}:undefined,center:zone==='vila'?[-8.766,42.597]:zone==='arou'?[-8.832,42.562]:[-8.642,42.428],zoom:13.6,minZoom:5.6,maxPitch:70,maxBounds:[[-11.2,40.9],[-5,44.9]],attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false,cooperativeGestures:false})}catch(e){return fin(false)}
     m.touchZoomRotate.disableRotation();
-    m.on('load',()=>{if(done)return;loaded=true;try{restyle(m);addLayers(m);gl=m;m.on('dragstart',unfollow);m.on('zoomstart',unfollow);fin(true);if(!offMap&&errs>=3)toOffline(m)}catch(e){fin(false)}});
+    m.on('load',()=>{if(done)return;loaded=true;try{restyle(m);addLayers(m);gl=m;m.on('dragstart',unfollow);m.on('zoomstart',unfollow);fin(true)}catch(e){fin(false)}});
     /* si OpenFreeMap deja de responder con el mapa ya abierto, se cambia al plano guardado */
     let errs=0;m.on('error',e=>{if(e.sourceId==='openmaptiles')errs++;if(!loaded){if(!e.sourceId)fin(false)}else if(!offMap&&errs>=3)toOffline(m)});
     setTimeout(()=>{if(!loaded)fin(false)},wait);
   });
+  /* Primero Galicia, que va en la app y sale enseguida; las calles llegan después, sin bloquear nada. */
   return (async()=>{
-    let ok=navigator.onLine!==false&&await tryMap(STYLE,8000);
-    if(!ok){offMap=true;try{const r=await fetch('lib/glyphs/Overpass%20Regular/0-255.pbf');glyphAlt=!r.ok}catch(e){glyphAlt=false}ok=await tryMap(offStyle(),6000)}
+    offMap=true;
+    const [g,k]=await Promise.all([fetch('galicia.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('lib/glyphs/Overpass%20Regular/0-255.pbf').then(r=>r.ok).catch(()=>false)]);
+    GJ=g||VACIO;glyphAlt=!k;
+    const ok=await tryMap(offStyle(),20000);
     if(!ok){offMap=false;$('v-map').classList.remove('gl')}
     return ok})();
 }
-function toOffline(m){
-  offMap=true;m.setStyle(offStyle(),{diff:false});
-  m.once('style.load',()=>{try{addLayers(m);glSel();
+const VACIO={type:'FeatureCollection',features:[]};
+let GJ=VACIO,CALLES=null;
+/* calles: las de internet si responden pronto; si no, el plano guardado */
+async function calles(m){
+  hintMsg(t('mapL'));
+  if(navigator.onLine!==false)try{
+    const c=new AbortController(),k=setTimeout(()=>c.abort(),4000),r=await fetch(STYLE,{signal:c.signal});
+    if(r.ok){const st=await r.json();clearTimeout(k);offMap=false;m.setStyle(st,{diff:false});m.once('style.load',()=>{restyle(m);capas(m);hintMsg('')});return}
+  }catch(e){}
+  if(offMap)await plano(m);
+}
+async function plano(m){
+  if(!CALLES)CALLES=await fetch('mapa-offline.json').then(r=>r.json()).catch(()=>null);
+  if(CALLES&&offMap&&m.getSource('off')){m.getSource('off').setData(CALLES);hintMsg('')}
+}
+/* el mapa se prepara la primera vez que se abre, no al arrancar la app */
+let mapaP=null;
+function abreMapa(){
+  if(mapaP)return mapaP;hintMsg(t('loading'));
+  return mapaP=setupGL().then(ok=>{
+    if(!ok){mapFallback=true;setupSvg();hintMsg(t('noTiles'));return}
+    gl.resize();render('map');if(sel!==null)setSel(sel);if(walkTo!=null&&walk_)drawWalk(true);if(sheetS!=null)renderSheet();
+    calles(gl)});
+}
+function capas(m){try{addLayers(m);glSel();
     if(me)m.getSource('me-acc').setData({type:'FeatureCollection',features:me.acc>15?[circle(me.lat,me.lon,me.acc)]:[]});
-    if(walkTo!=null&&walk_)drawWalk(false);
-    if(view==='map')hintMsg(t('offTiles'))}catch(e){}});
+    if(walkTo!=null&&walk_)drawWalk(false)}catch(e){}}
+function toOffline(m){
+  if(offMap)return;offMap=true;m.setStyle(offStyle(),{diff:false});
+  m.once('style.load',()=>{capas(m);plano(m)});
 }
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 /* Recolorea el mapa base en tonos atlánticos con las calles bien marcadas: calzadas claras con borde,
    avenidas en arena, edificios, parques, ría turquesa y nombres de calles legibles; quita comercios y otros puntos de interés */
-const pal=dk=>dk?{bg:'#0F1517',water:'#173542',green:'#16261F',build:'#1A2427',buildEdge:'#243238',road:'#2B3B41',major:'#4A5F66',edge:'#0A0F10',path:'#3A4A50',text:'#C9D8DB',halo:'#0F1517',rail:'#5A6B70'}
-                         :{bg:'#F3F1EC',water:'#C4DDE6',green:'#DDEBD0',build:'#E9E4DB',buildEdge:'#D9D2C6',road:'#FFFFFF',major:'#F4F9D2',edge:'#D3CEC5',path:'#B7B1A7',text:'#3D4E52',halo:'#FFFFFF',rail:'#ADA79F'};
+/* colores del mapa de Rumbo: mar de ría, tierra crema y carreteras de toxo */
+const pal=dk=>dk?{sea:'#0B4651',water:'#0B4651',ola:'#2C7F8C',bg:'#15323A',off:'#0E252B',ext:'#0B1B20',green:'#17403A',build:'#23505A',buildEdge:'#1B424B',road:'#2E5A64',major:'#8A7436',edge:'#0F272D',path:'#3B626B',text:'#DCEDEF',halo:'#0E252B',rail:'#5C7F87',linde:'#3A6A74'}
+ :{sea:'#2E9AA9',water:'#2E9AA9',ola:'#8FD3DA',bg:'#FBF6E9',off:'#E3E6DA',ext:'#CBD5D1',green:'#CFE3BE',build:'#F1E4CF',buildEdge:'#DCCBAE',road:'#FFFFFF',major:'#F8D77F',edge:'#E2D8C2',path:'#CDBD9E',text:'#1E464E',halo:'#FFFBF0',rail:'#9DAAAB',linde:'#B9BFAE'};
+/* cambiar entre claro y oscuro: se rehacen las capas propias */
+function tinte(m){const ids=m.getStyle().layers.map(l=>l.id);
+  const mine=['gal','dz','rt','st','bs','me-acc','wk'];m.getStyle().layers.forEach(l=>{if(mine.includes(l.source)||/^(gal-|bp-)/.test(l.id))m.removeLayer(l.id)});
+  mine.forEach(k=>{if(m.getSource(k))m.removeSource(k)});['ola'].forEach(k=>m.hasImage(k)&&m.removeImage(k));if(offMap)for(const L of offStyle().layers)for(const k in L.paint||{})try{m.setPaintProperty(L.id,k,L.paint[k])}catch(e){}
+  addLayers(m)}
 function restyle(m){
   if(offMap){for(const L of offStyle().layers)for(const k in L.paint||{})try{m.setPaintProperty(L.id,k,L.paint[k])}catch(e){}return}
   const dk=isDark(),C=pal(dk);
@@ -781,7 +815,8 @@ function restyle(m){
   for(const L of m.getStyle().layers){
     const id=L.id;
     if(L.type==='background')set(id,'background-color',C.bg);
-    else if(L.type==='raster')hide(id);
+    else if(L.type==='raster'||(L.paint&&L.paint['fill-pattern']))hide(id);
+    else if(/sand/.test(id))set(id,'fill-color',dk?'#2A4A4C':'#F6E7BC');
     else if(L.type==='fill'){
       if(/water|ocean|river|lake/.test(id))set(id,'fill-color',C.water);
       else if(/sand|beach/.test(id))set(id,'fill-color',dk?'#2A3A3C':'#F3E6C4');
@@ -814,6 +849,35 @@ function restyle(m){
    mismos colores que el mapa en línea, calles con borde, nombres pequeños que aparecen al acercarse */
 const OFF_FONT={r:['Overpass Regular'],s:['Overpass SemiBold'],b:['Overpass Bold']};
 const FONT_B=()=>offMap?OFF_FONT.b:['Noto Sans Bold'];
+/* Galicia entera (www/galicia.json, scripts/galicia/): concellos, costa, ríos y carreteras principales.
+   Con el mapa en línea solo se ve de lejos y se desvanece al acercarse; sin conexión es siempre el fondo. */
+const SERV=()=>CONC.filter(z=>zServida(z));
+function addGal(m){
+  const C=pal(isDark()),off=offMap,antes=off?'off-green':undefined,on=['in',['get','n'],['literal',SERV()]],is=v=>['==',['get','l'],v],
+    op=v=>off?v:['interpolate',['linear'],['zoom'],10.4,v,11.6,0],mx=off?{}:{maxzoom:11.7},L=o=>m.addLayer({...o,...mx},antes);
+  if(!m.hasImage('ola')){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.strokeStyle=C.ola;x.lineWidth=3.2;x.lineCap='round';x.globalAlpha=.75;
+    for(const [a,b] of [[14,30],[78,94]]){x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+8,b-9,a+16,b);x.quadraticCurveTo(a+24,b+9,a+32,b);x.stroke()}m.addImage('ola',x.getImageData(0,0,128,128),{pixelRatio:2})}
+  m.addSource('gal',{type:'geojson',data:GJ,tolerance:.2,attribution:off?'':'© <a href="https://overturemaps.org/">Overture Maps</a>'});
+  if(!off)L({id:'gal-sea',type:'background',paint:{'background-color':C.sea,'background-opacity':op(1)}});
+  L({id:'gal-ola',type:'background',paint:{'background-pattern':'ola','background-opacity':op(.9)}});
+  L({id:'gal-orilla',type:'line',source:'gal',filter:is('gal'),paint:{'line-color':C.ola,'line-width':['interpolate',['linear'],['zoom'],6,4,11,14],'line-blur':['interpolate',['linear'],['zoom'],6,3,11,10],'line-opacity':op(.8)}});
+  L({id:'gal-x',type:'fill',source:'gal',filter:is('x'),paint:{'fill-color':C.ext,'fill-opacity':op(1)}});
+  L({id:'gal-0',type:'fill',source:'gal',filter:is('gal'),paint:{'fill-color':C.off,'fill-opacity':op(1)}});
+  L({id:'gal-c',type:'fill',source:'gal',filter:is('c'),paint:{'fill-color':['interpolate',['linear'],['zoom'],8.5,['case',on,isDark()?'#2A8995':'#FFD973',C.off],11,['case',on,C.bg,C.off]],'fill-opacity':op(1)}});
+  L({id:'gal-w',type:'fill',source:'gal',filter:is('w'),paint:{'fill-color':C.sea,'fill-opacity':op(1)}});
+  L({id:'gal-ln',type:'line',source:'gal',filter:is('c'),paint:{'line-color':C.linde,'line-width':['interpolate',['linear'],['zoom'],6,.5,11,1.2],'line-opacity':op(.75)}});
+  L({id:'gal-rd',type:'line',source:'gal',filter:is('rd'),layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.major,'line-width':['interpolate',['exponential',1.4],['zoom'],6,['match',['get','k'],'m',1,.4],11,['match',['get','k'],'m',3.4,2],16,['match',['get','k'],'m',12,9]],'line-opacity':op(1)}});
+  L({id:'gal-on',type:'line',source:'gal',filter:['all',is('c'),on],paint:{'line-color':'#F4C54A','line-width':['interpolate',['linear'],['zoom'],6,1,9,2.4,11,3],'line-opacity':['interpolate',['linear'],['zoom'],10.6,1,11.6,0]}});
+  if(off){const q=(a,b,c,d)=>({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[a,b],[c,b],[c,d],[a,d],[a,b]]]}});
+    m.addSource('dz',{type:'geojson',data:{type:'FeatureCollection',features:[q(-8.75,42.38,-8.55,42.48),q(-8.82,42.55,-8.71,42.65),q(-8.89,42.53,-8.82,42.59)]}});
+    m.addLayer({id:'dz',type:'fill',source:'dz',minzoom:10.5,paint:{'fill-color':C.bg,'fill-opacity':['interpolate',['linear'],['zoom'],10.5,0,11.3,1]}},'off-green');
+    for(const id of ['off-water','off-green'])m.setLayerZoomRange(id,10.5,24)}
+}
+/* nombres de los concellos, por encima de todo */
+function addGalTx(m){
+  const C=pal(isDark()),on=['in',['get','n'],['literal',SERV()]];
+  m.addLayer({id:'gal-tx',type:'symbol',source:'gal',filter:['==',['get','l'],'pc'],maxzoom:12.6,layout:{'text-field':['get','n'],'text-font':FONT_B(),'symbol-sort-key':['-',['case',on,-900000,0],['get','p']],'text-size':['interpolate',['linear'],['zoom'],6,['case',on,11,['>',['get','p'],60000],13,10],11,['case',on,17,['>',['get','p'],30000],16,12.5]],'text-max-width':7,'text-padding':5},paint:{'text-color':['case',on,isDark()?'#FFD45E':'#0A5662',C.text],'text-opacity':['case',on,1,.72],'text-halo-color':C.halo,'text-halo-width':1.8}});
+}
 function offStyle(){
   const dk=isDark(),C=pal(dk),K=['get','k'],is=v=>['==',['get','l'],v],kin=a=>['in',K,['literal',a]];
   /* ancho de calzada por tipo de vía y zoom; extra = borde */
@@ -822,10 +886,10 @@ function offStyle(){
   const txt=(minz,font,size)=>({type:'symbol',source:'off',minzoom:minz,layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':font,'text-size':size,'text-max-angle':30,'symbol-spacing':280,'text-padding':4},paint:{'text-color':C.text,'text-halo-color':C.halo,'text-halo-width':1.6}});
   return {version:8,
     glyphs:location.origin+location.pathname.replace(/[^/]*$/,'')+'lib/glyphs/{fontstack}/{range}.pbf',
-    sources:{off:{type:'geojson',data:'mapa-offline.json',maxzoom:16,tolerance:.3,buffer:64,
+    sources:{off:{type:'geojson',data:CALLES||VACIO,maxzoom:16,tolerance:.3,buffer:64,
       attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://overturemaps.org/">Overture Maps</a>'}},
     layers:[
-      {id:'off-bg',type:'background',paint:{'background-color':C.bg}},
+      {id:'off-bg',type:'background',paint:{'background-color':C.sea}},
       {id:'off-green',type:'fill',source:'off',filter:is('g'),paint:{'fill-color':['match',K,'b',dk?'#2A3A3C':'#F3E6C4',C.green],'fill-opacity':['match',K,'f',.6,1]}},
       {id:'off-water',type:'fill',source:'off',filter:is('w'),paint:{'fill-color':C.water}},
       {id:'off-waterline',type:'line',source:'off',filter:is('wl'),minzoom:12,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.water,'line-width':['interpolate',['linear'],['zoom'],12,['match',K,'r',1.5,.6],17,['match',K,'r',5,2.5]]}},
@@ -841,6 +905,7 @@ function offStyle(){
     ]};
 }
 function addLayers(m){
+  addGal(m);
   const fc=f=>({type:'FeatureCollection',features:f}),shapeLine=[];
   D.patterns.forEach(p=>{if(p[2]>=0)shapeLine[p[2]]=p[0]});
   const rt=D.shapes.map((sh,i)=>{const l=D.lines[shapeLine[i]];return l&&{type:'Feature',properties:{l:l.i,c:l.color,u:l.kind==='urbana'?1:0},geometry:{type:'LineString',coordinates:sh.map(p=>[p[1],p[0]])}}}).filter(Boolean);
@@ -848,7 +913,7 @@ function addLayers(m){
   m.addSource('rt',{type:'geojson',data:fc(rt)});m.addSource('st',{type:'geojson',data:fc(st)});
   const lay={'line-join':'round','line-cap':'round','line-sort-key':['get','u']};
   m.addLayer({id:'rt-case',type:'line',source:'rt',filter:['==',['get','u'],1],layout:lay,paint:{'line-color':isDark()?'#0F1517':'#FFFFFF','line-width':['interpolate',['linear'],['zoom'],11,3.5,17,13]}});
-  m.addLayer({id:'rt',type:'line',source:'rt',layout:lay,paint:{'line-color':['get','c'],'line-opacity':RT_OP,'line-width':['interpolate',['linear'],['zoom'],11,['case',['==',['get','u'],1],2.2,1.1],17,['case',['==',['get','u'],1],8,3.5]]}});
+  m.addLayer({id:'rt',type:'line',source:'rt',layout:lay,paint:{'line-color':['case',['==',['get','u'],1],['get','c'],isDark()?'#5FB6C1':'#12788A'],'line-opacity':RT_OP,'line-width':['interpolate',['linear'],['zoom'],11,['case',['==',['get','u'],1],2.2,1.1],17,['case',['==',['get','u'],1],8,3.5]]}});
   m.addLayer({id:'st2',type:'circle',source:'st',minzoom:15,filter:['==',['get','u'],0],paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,2.5,17,5.5],'circle-color':'#fff','circle-stroke-color':'#5F6E72','circle-stroke-width':1.5}});
   m.addLayer({id:'st',type:'circle',source:'st',minzoom:12.5,filter:['==',['get','u'],1],paint:{'circle-radius':['interpolate',['linear'],['zoom'],12.5,2.5,17,7],'circle-color':'#fff','circle-stroke-color':'#13262B','circle-stroke-width':2}});
   m.addLayer({id:'st-tx',type:'symbol',source:'st',minzoom:16,layout:{'text-field':['get','n'],'text-font':FONT_B(),'text-size':12,'text-offset':[0,1],'text-anchor':'top','text-max-width':9,'text-optional':true},paint:{'text-color':isDark()?'#ECF1F1':'#13262B','text-halo-color':isDark()?'#0F1517':'#FFFFFF','text-halo-width':1.8}});
@@ -856,11 +921,13 @@ function addLayers(m){
   if(!m.__bpEv){m.__bpEv=1;m.on('click',e=>{const bb=walkTo==null&&m.queryRenderedFeatures([[e.point.x-12,e.point.y-12],[e.point.x+12,e.point.y+12]],{layers:['bs','bs-p']})[0];if(bb&&BA[bb.properties.i]){abreBus(BA[bb.properties.i]);return}
     const b=8,f=m.queryRenderedFeatures([[e.point.x-b*2,e.point.y-b*2],[e.point.x+b*2,e.point.y+b*2]],{layers:['st','st2']});
     if(f.length){f.sort((a,c)=>dist(a)-dist(c));if(walkTo!=null)endWalk();openSheet(f[0].properties.s)}else if(sheetS!=null&&walkTo==null){sheetS=null;renderSheet()}
+    else if(walkTo==null&&m.getZoom()<11.6){const c=m.queryRenderedFeatures(e.point,{layers:['gal-c']})[0];concSheet(c&&c.properties.n)}else if(walkTo==null)concSheet(null)
     function dist(x){const p=m.project(x.geometry.coordinates);return Math.hypot(p.x-e.point.x,p.y-e.point.y)}});
   m.on('mouseenter','st',()=>m.getCanvas().style.cursor='pointer');m.on('mouseleave','st',()=>m.getCanvas().style.cursor='')}
+  addGalTx(m);
   m.addSource('bs',{type:'geojson',data:fc([])});
-  m.addLayer({id:'bs-p',type:'circle',source:'bs',maxzoom:11.5,paint:{'circle-radius':5,'circle-color':['get','c'],'circle-stroke-color':'#fff','circle-stroke-width':2}});
-  m.addLayer({id:'bs',type:'symbol',source:'bs',minzoom:11.5,layout:{'icon-image':['get','im'],'icon-size':['interpolate',['linear'],['zoom'],11.5,.36,14,.5,17,.62],'icon-allow-overlap':true,'icon-ignore-placement':true}});
+  m.addLayer({minzoom:9.6,id:'bs-p',type:'circle',source:'bs',maxzoom:11.5,paint:{'circle-radius':5,'circle-color':['get','c'],'circle-stroke-color':'#fff','circle-stroke-width':2}});
+  m.addLayer({minzoom:9.6,id:'bs',type:'symbol',source:'bs',minzoom:11.5,layout:{'icon-image':['get','im'],'icon-size':['interpolate',['linear'],['zoom'],11.5,.36,14,.5,17,.62],'icon-allow-overlap':true,'icon-ignore-placement':true}});
   /* precisión de tu ubicación y ruta a pie (debajo de las paradas) */
   m.addSource('me-acc',{type:'geojson',data:fc([])});
   m.addLayer({id:'me-acc',type:'fill',source:'me-acc',paint:{'fill-color':'#1E88E5','fill-opacity':.12}},'st');
@@ -1114,7 +1181,9 @@ function show(v,push){
   document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-current',k!==se?'false':ib>=0?'page':'true'));
   if(isEx(v)){exTab=v;store.set('bp-ex2',v)}
   lastY=0;acc=0;setCompact(v==='map'&&walkTo==null&&sheetS==null);setTimeout(updCtx,0);
+  if(v!=='map')concSheet(null);
   if(v==='map'){if(gl)gl.resize();else fit();if(me)startWatch()}else if(walkTo==null)stopWatch();
+  if(v==='map')abreMapa();
   render(v);
 }
 function render(v,keepScroll){
@@ -1141,7 +1210,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSet()});
 let theme=store.get('bp-theme','auto');
 function applyTheme(th){theme=th;store.set('bp-theme',th);if(th==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=th;
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===th)));
-  try{if(gl){restyle(gl);glSel()}}catch(e){}}
+  try{if(gl){tinte(gl);restyle(gl);glSel()}}catch(e){}}
 let tsz=store.get('bp-ts',0);
 function applyTs(v){tsz=v;store.set('bp-ts',v);if(v)document.documentElement.dataset.ts=v;else delete document.documentElement.dataset.ts;document.querySelectorAll('[data-ts]').forEach(b=>{if(b.closest('#tsz'))b.setAttribute('aria-pressed',String(+b.dataset.ts===v))})}
 $('tsz').onclick=e=>{const b=e.target.closest('[data-ts]');if(b)applyTs(+b.dataset.ts)};applyTs(tsz);
@@ -1792,11 +1861,23 @@ function homeBlock(){
   const H=homeP();
   if(!H)return {ask:`<button class="haddr" id="hadd"><i>⌂</i><span>${esc(t('hAsk'))}</span><b>›</b></button>`};
   const x=leaveCand(H.lat,H.lon)[0],des=`<p class="ede">${esc(t('hFrom'))} ${esc(H.label)} · <button class="lk" id="hchg">${esc(t('hChg'))}</button></p>`;
-  if(!x)return {card:des+sinBus(nearest(H.lat,H.lon).filter(([d],k)=>k<8&&d<1500).map(x=>x[1]))};
+  if(!x)return {card:sinBus(nearest(H.lat,H.lon).filter(([d],k)=>k<8&&d<1500).map(x=>x[1]))+des};
   const k=x.at-nowMin();
-  return {card:des+proxCard(x.s,x.w,x.g,x.n,k<=0?t('hNow'):k<60?`${t('eSal')} ${k} ${t('min')}`:`${t('eSalA')} ${hhmm(x.at)}`)+rulerHtml(x.s,x.w)};
+  return {card:proxCard(x.s,x.w,x.g,x.n,k<=0?t('hNow'):k<60?`${t('eSal')} ${k} ${t('min')}`:`${t('eSalA')} ${hhmm(x.at)}`)+des+rulerHtml(x.s,x.w)};
 }
 const rulerNone='';
+/* ---------- toda Galicia: tocar un concello ---------- */
+let CS=null;
+function concSheet(n){
+  const el=$('csheet');CS=n;if(!n){el.hidden=true;return}
+  const si=zServida(n);el.hidden=false;
+  el.innerHTML=`<button class="ax" aria-label="${esc(t('close'))}">×</button><b>${esc(n)}</b><p>${esc(t(si?'cSi':'cNo'))}</p><button class="nxgo" id="cgo">${esc(t(si?'cVer':'cPide').replace('{z}',n))}</button>`;
+  el.querySelector('.ax').onclick=()=>concSheet(null);
+  $('cgo').onclick=()=>{const f=gl.querySourceFeatures('gal',{filter:['all',['==',['get','l'],'pc'],['==',['get','n'],n]]})[0];concSheet(null);if(!si)return abrePide(n);if(f)gl.flyTo({center:f.geometry.coordinates,zoom:13.4})};
+}
+function verGalicia(){concSheet(null);if(sheetS!=null){sheetS=null;renderSheet()}
+  if(gl.getZoom()<9.5){const z=ZC[zone]||ZC.pont;gl.flyTo({center:[z[1],z[0]],zoom:13.4})}
+  else gl.fitBounds([[-9.35,41.78],[-6.7,43.82]],{padding:{top:70,bottom:20,left:10,right:10},duration:1800})}
 function renderHome(){
   const ids=favs.map(c=>codeIdx[c]).filter(i=>i!=null);
   const card=(s,extra,lim)=>{const gs=groups(s,0,3).slice(0,lim);
@@ -1818,7 +1899,7 @@ function renderHome(){
     return `<div class="list card"><button class="hd" data-s="${o.ss[0]}"><b>${esc(n)}</b><span>${esc(walk(o.d))}</span></button>${gs.length?gs.map(([g,st])=>grpRow(g,0,st)).join(''):`<div class="empty">${t('none')}</div>`}</div>`};
   const mainS=()=>{const q=POIS().find(([n])=>names().has(n));if(!q)return null;return names().get(q[0]).slice().sort((a,b)=>nxM(a)-nxM(b)||groups(b,0,1).length-groups(a,0,1).length)[0]};
   const hs=best?best.s:(nearHome&&nearHome[0]?nearHome[0][1]:mainS());
-  let h='<div class="hc1">'+noticeHtml()+ask+(HB.ask||'')+(HB.card||(hs!=null&&heroCard(hs))||sinBus(hs!=null?[hs]:[]))+'</div><div class="hc2">';
+  let h='<div class="hc1"><div class="htop">'+noticeHtml()+ask+(HB.ask||'')+'</div>'+(HB.card||(hs!=null&&heroCard(hs))||sinBus(hs!=null?[hs]:[]))+'</div><div class="hc2">';
   {const R=store.get('bp-rec',{}),sr=savedRoutes(),srk=new Set(sr.map(([f,to])=>(f||'')+'|'+to));
    const fs=Object.entries(R).filter(([k,n])=>n>=2&&k.startsWith('s:')).map(([k])=>codeIdx[k.slice(2)]).filter(i=>i!=null&&!ids.includes(i)).slice(0,2);
    const fr=Object.entries(R).filter(([k,n])=>n>=2&&k.startsWith('r:')&&!srk.has(k.slice(2))).map(([k])=>k.slice(2).split('|')).filter(x=>x[1]).slice(0,3);
@@ -2281,9 +2362,9 @@ async function loadData(){
   return [remote,cached,ok(local)?local:null].filter(Boolean).sort((a,b)=>last(b)-last(a))[0];
 }
 /* ---------- textos de la 3.18 ---------- */
-Object.assign(T.es,{vH:'Para volver',vN:'Hoy no queda bus directo para volver.',vND:'Ese día no hay bus directo para volver.',vX:'Buscar con transbordo',vL:'último',vLast:'Última vuelta directa',vNo:'Sin vuelta directa este día',lastT:'Es el último de hoy',tmw:'Mañana, el primero',tmwB:'Ver horarios de mañana',
+Object.assign(T.es,{mapL:'Cargando las calles…',openMap:'Abrir mapa',cSi:'Aquí ya tienes horarios, precios y buses.',cNo:'Rumbo aún no llega aquí. Pídelo y gana puestos en la votación.',cVer:'Ver {z}',cPide:'Pedir {z}',vH:'Para volver',vN:'Hoy no queda bus directo para volver.',vND:'Ese día no hay bus directo para volver.',vX:'Buscar con transbordo',vL:'último',vLast:'Última vuelta directa',vNo:'Sin vuelta directa este día',lastT:'Es el último de hoy',tmw:'Mañana, el primero',tmwB:'Ver horarios de mañana',
  cal:'Avísame en el calendario',calOk:'Ábrelo y guárdalo: tu móvil te avisará antes de salir',calT:'Bus {l} a {t}',calD:'Sale a las {a}. Horario programado, no en tiempo real.',lkOld:'Ese bus ya ha salido. Estos son los siguientes.',lkNo:'Ese viaje ha cambiado. Aquí tienes los horarios de hoy.',shareTx:'Bus {l}, {d}: sale a las {a} de {f} y llega a las {b} a {t}.',busEst:'Buses según el horario, no por GPS'});
-Object.assign(T.gl,{vH:'Para volver',vN:'Hoxe non queda bus directo para volver.',vND:'Ese día non hai bus directo para volver.',vX:'Buscar con transbordo',vL:'último',vLast:'Última volta directa',vNo:'Sen volta directa este día',lastT:'É o último de hoxe',tmw:'Mañá, o primeiro',tmwB:'Ver horarios de mañá',
+Object.assign(T.gl,{mapL:'Cargando as rúas…',openMap:'Abrir mapa',cSi:'Aquí xa tes horarios, prezos e buses.',cNo:'Rumbo aínda non chega aquí. Pídeo e gaña postos na votación.',cVer:'Ver {z}',cPide:'Pedir {z}',vH:'Para volver',vN:'Hoxe non queda bus directo para volver.',vND:'Ese día non hai bus directo para volver.',vX:'Buscar con transbordo',vL:'último',vLast:'Última volta directa',vNo:'Sen volta directa este día',lastT:'É o último de hoxe',tmw:'Mañá, o primeiro',tmwB:'Ver horarios de mañá',
  cal:'Avísame no calendario',calOk:'Ábreo e gárdao: o teu móbil avisarate antes de saír',calT:'Bus {l} a {t}',calD:'Sae ás {a}. Horario programado, non en tempo real.',lkOld:'Ese bus xa saíu. Estes son os seguintes.',lkNo:'Esa viaxe cambiou. Aquí tes os horarios de hoxe.',shareTx:'Bus {l}, {d}: sae ás {a} de {f} e chega ás {b} a {t}.',busEst:'Buses segundo o horario, non por GPS'});
 /* ---------- para volver: paradas a un paso del destino y del origen ---------- */
 const cercaDe=(s,m)=>{const n=D.stops[s][0],G={lat:D.stops[s][1],lon:D.stops[s][2]};return D.stops.map((x,i)=>i).filter(i=>D.stops[i][0]===n||distTo(i,G)<=m)};
@@ -2364,14 +2445,15 @@ function pintaBuses(){
   so.setData({type:'FeatureCollection',features:BA.map((b,i)=>({type:'Feature',properties:{i,c:b.c,im:imgBus(b)},geometry:{type:'Point',coordinates:[b.lon,b.lat]}}))});
   const n=$('bnote');if(n){n.hidden=!BA.length||sheetS!=null;n.textContent=t('busEst')}
 }
-setInterval(pintaBuses,1000);
+setInterval(pintaBuses,2000);
+$('galb').onclick=verGalicia;$('galb').querySelector('span').textContent='Galicia';
 function abreBus(b){const p=D.patterns[b.pi],dl=D.deltas[b.tr[4]],j=p[3].length-1,i=b.k;
   go({t:'trip',r:{dep:b.tr[3]+dl[i],arr:b.tr[3]+dl[j],walk:0,i,j,pi:b.pi,start:b.tr[3],dli:b.tr[4],fromS:p[3][i],toS:p[3][j],line:p[0],head:D.headsigns[b.tr[2]]},di:b.di})}
 if(location.hash==='#test')window.__bp={icsDe,busesAhora,recorrido,enlaceViaje,vueltas,setSel:v=>setSel(v),openSheet:s=>openSheet(s),walkRoute:s=>walkRoute(s),get D(){return D},planDay,planX,names,dayIndex,openRoutes,openStop,go,render,alightToggle,get view(){return view},get gl(){return gl},get offMap(){return offMap}};
 lang(L);$('hint').textContent=t('loading');
 loadData().then(async d=>{
   if(!d)throw 0;D=d;prep();lang(L);
-  if(!(await setupGL())){mapFallback=true;setupSvg();hintMsg(t('noTiles'))}else if(offMap)hintMsg(t('offTiles'));
+  if(view==='map')abreMapa();
   setInterval(()=>{if(!document.hidden)render(view,'tick')},30000);
   if(store.get('bp-near',0)&&(consent()||{}).loc)locateNear(false);
   addEventListener('hashchange',()=>viajeHash()||pideHash());
@@ -2994,6 +3076,13 @@ nav button svg{width:25px;height:25px;transition:transform .35s cubic-bezier(.3,
 .rcn.ult span{background:#F4C54A;color:#13262B;font-weight:800}
 .bnote{position:absolute;left:12px;bottom:46px;z-index:4;max-width:62%;padding:8px 12px;border-radius:12px;background:var(--card);color:var(--mute);font:600 12.5px/1.25 Overpass,sans-serif;box-shadow:0 4px 14px #0003;pointer-events:none}.bnote[hidden]{display:none}
 .acts .go2{grid-column:1/-1}
+/* mapa de Galicia */
+.maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib a{font-size:10.5px!important}#v-map .ctl{bottom:62px}#v-map .bnote{bottom:58px}
+.csheet[hidden],.galb[hidden]{display:none}
+:root[data-theme=dark] #v-map #loc,:root[data-theme=dark] #v-map #zi,:root[data-theme=dark] #v-map #zo{color:#8FDDE6;stroke:#8FDDE6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #v-map #loc,:root:not([data-theme=light]) #v-map #zi,:root:not([data-theme=light]) #v-map #zo{color:#8FDDE6;stroke:#8FDDE6}}
+.galb{position:absolute;right:12px;top:64px;z-index:5;display:flex;align-items:center;gap:7px;height:44px;padding:0 15px 0 12px;border-radius:15px;background:linear-gradient(168deg,#1A96A7,#0E6B78 65%,#0A5662);color:#fff;font:700 15px Overpass,sans-serif;box-shadow:0 6px 16px #0E6B7855}.galb svg{width:20px;height:20px;fill:none;stroke:#FFD45E;stroke-width:2.2;stroke-linejoin:round}
+.csheet{position:absolute;left:10px;right:10px;bottom:12px;z-index:9;padding:18px 20px 20px;border-radius:28px;color:#fff;background:radial-gradient(300px 200px at 92% 0,#3CC4D266,transparent 72%),linear-gradient(168deg,#158C9C,#0E6B78 48%,#084650);box-shadow:0 20px 40px #0006;max-width:460px}.csheet>b{font:800 28px/1.05 var(--head)}.csheet p{margin:6px 40px 14px 0;color:#DDF3F6}.csheet .ax{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;background:#ffffff26;color:#fff;font-size:22px}
 </style>
 
 </body>
