@@ -1600,7 +1600,7 @@ function cuadro(s,off){
 /* panel de salidas, con letras como las del letrero del bus */
 function tablero(s){
   const nm=nowMin(),gs=groups(s,0,2).slice().sort((a,b)=>a.next[0].m-b.next[0].m).slice(0,5);if(!gs.length)return '';
-  return `<div class="tab">${gs.map(g=>{const n=g.next[0],l=D.lines[g.line],m=n.m-nm;return `<button data-t="${regD(n,s)}" aria-label="${esc(t('line')+' '+l.label+', '+g.head+', '+hhmm(n.m))}"><em style="--c:${l.color}">${esc(l.label)}</em><span>${esc(shortN(g.head))}</span><b>${m<=0?esc(t('now')):m<60?m+' '+t('min'):hhmm(n.m)}</b></button>`}).join('')}<small>${t('sched')}</small></div>`;
+  return `<div class="tab">${gs.map(g=>{const n=g.next[0],l=D.lines[g.line],m=n.m-nm;return `<button data-t="${regD(n,s)}" aria-label="${esc(t('line')+' '+l.label+', '+g.head+', '+hhmm(n.m))}"><em style="--c:${l.color}">${esc(l.label)}</em><span>${esc(shortN(g.head))}</span><b>${m<=0?esc(t('now')):m<60?m+' '+t('min'):hhmm(n.m)}</b><u aria-hidden="true"><i style="width:${Math.max(3,100-Math.min(60,Math.max(0,m))/60*100).toFixed(0)}%"></i></u></button>`}).join('')}<small>${t('sched')}</small></div>`;
 }
 function renderStop(){
   const {s,off}=cur,st=D.stops[s],isF=favs.includes(st[3]),nm=nowMin();
@@ -2888,7 +2888,7 @@ body.hc header .sky,body[data-view=map] header .sky{opacity:0!important}
 /* parada */
 .tab{padding:6px 18px 14px}
 .tab button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:58px;text-align:left;border-bottom:1px solid #ffffff2b;color:inherit}
-.tab em{font:700 calc(17px*var(--ts))/1 var(--head);background:var(--c);min-width:42px;padding:9px 9px 8px;border-radius:10px;text-align:center;box-shadow:0 0 0 2px #ffffff59}
+.tab button{border:0!important;padding:9px 0 11px;row-gap:9px}.tab u{grid-column:1/-1;display:block;height:4px;border-radius:4px;background:#ffffff26;text-decoration:none;overflow:hidden}.tab u i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ffffff66,#fff)}.tab button:first-of-type u i{background:linear-gradient(90deg,#F4C54A88,#FFD45E)}.tab em{font:700 calc(17px*var(--ts))/1 var(--head);background:var(--c);min-width:42px;padding:9px 9px 8px;border-radius:10px;text-align:center;box-shadow:0 0 0 2px #ffffff59}
 .tab span{font:700 calc(17px*var(--ts))/1.2 Overpass,sans-serif}.tab b{font:900 calc(22px*var(--ts))/1 Archivo,sans-serif;letter-spacing:-.03em;white-space:nowrap}
 .tab button:first-of-type{min-height:84px}.tab button:first-of-type span{font-size:calc(20px*var(--ts))}.tab button:first-of-type b{font-size:calc(32px*var(--ts));color:#FFD45E}
 .tab small{display:block;margin-top:12px;font-size:calc(13.500px*var(--ts));color:#DDF3F6}
