@@ -118,8 +118,12 @@ for l in lines:
 def lum(rgb):
     f = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
     r, g, b = map(f, rgb); return 0.2126*r + 0.7152*g + 0.0722*b
-for i, l in enumerate(oth):
-    h, light = (i * 0.618034 + 0.08) % 1, (0.45 if l['kind'] == 'escolar' else 0.40)
+# el color de cada línea no cambia al añadir zonas: los ya publicados están en colores.json y los nuevos salen del código
+FIJOS = json.load(open(os.path.join(HERE, 'colores.json'), encoding='utf-8'))
+for l in oth:
+    if l['code'] in FIJOS: l['color'] = FIJOS[l['code']]; continue
+    n = int(re.sub(r'\D', '', l['code']) or 0)
+    h, light = (n * 0.618034 + 0.08) % 1, (0.45 if l['kind'] == 'escolar' else 0.40)
     while True:   # oscurece hasta que el texto blanco tenga contraste >= 4.5 (WCAG AA)
         rgb = colorsys.hls_to_rgb(h, light, 0.48)
         if 1.05 / (lum(rgb) + 0.05) >= 4.5: break
