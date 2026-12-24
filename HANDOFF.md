@@ -4,7 +4,7 @@
 App de horarios de autobús de Pontevedra (español y gallego) para publicar en Play Store y App Store.
 Un solo archivo `www/index.html` (JavaScript sin framework) empaquetado con Capacitor 7.
 Datos: GTFS de la Xunta de Galicia convertido a `www/pontevedra.json` con `scripts/build_data.py`.
-Solo horarios programados: no hay tiempo real. Primero solo Pontevedra; Caldas y Barro desde la 3.14, Vilagarcía desde la 3.17 y A Estrada desde la 3.18; después Sanxenxo y Cambados (preparadas en `scripts/zonas.json`, inactivas).
+Solo horarios programados: no hay tiempo real. Primero solo Pontevedra; Caldas y Barro desde la 3.14 y Vilagarcía desde la 3.17, Vilanova y A Illa desde la 3.18; después Sanxenxo y Cambados (preparadas en `scripts/zonas.json`, inactivas).
 Contacto: rumbogalicia@outlook.com. Nombre definitivo: "Rumbo Galicia" (constante `APP`). Eslogan: "Pon rumbo sin preocupaciones".
 
 ## Estado

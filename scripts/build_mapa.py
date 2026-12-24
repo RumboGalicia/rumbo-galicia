@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera www/mapa-offline.json: plano ligero de Pontevedra, Vilagarcía y A Estrada para usar sin conexión.
+"""Genera www/mapa-offline.json: plano ligero de Pontevedra, Vilagarcía, Vilanova y A Illa para usar sin conexión.
 
 Datos: Overture Maps (temas transportation, base, buildings y divisions), que en estas
 capas procede de OpenStreetMap (ODbL). Atribución obligatoria: © OpenStreetMap, Overture Maps.
@@ -19,7 +19,7 @@ RELEASE = '2026-11-18.0'
 ZONAS = {   # caja (oeste, sur, este, norte) y centro urbano, donde se dibujan también los edificios medianos
     'pontevedra': ((-8.75, 42.38, -8.55, 42.48), (-8.665, 42.41, -8.615, 42.445)),
     'vilagarcia': ((-8.82, 42.55, -8.71, 42.65), (-8.785, 42.585, -8.745, 42.622)),
-    'estrada': ((-8.56, 42.65, -8.44, 42.74), (-8.505, 42.678, -8.475, 42.698)),
+    'arousa': ((-8.89, 42.53, -8.82, 42.59), (-8.875, 42.555, -8.86, 42.568)),   # Vilanova y A Illa (la caja de Vilagarcía sigue hacia el este)
 }
 W, S, E, N = ZONAS['pontevedra'][0]
 CENTRO = ZONAS['pontevedra'][1]

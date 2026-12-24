@@ -32,7 +32,7 @@ if ZONA.get('prefijos'):
             if r['route_id'] in routes: continue
             z = rz[r['route_id']]
             for c, vec in ZONA.get('extension', {}).items():   # todas las líneas de ese concello, hasta los concellos vecinos
-                if c in z: routes[r['route_id']] = r; EXT[r['route_id']] = EXT.get(r['route_id'], CLIP) | set(vec)
+                if c in z: routes[r['route_id']] = r; EXT[r['route_id']] = EXT.get(r['route_id'], CLIP) | {c} | set(vec)
             if z & base and z & near: routes[r['route_id']] = r
 else:   # por concellos: líneas con alguna parada en la zona
     zstops = {s['stop_id'] for s in R('stops.txt') if s['zone_id'][:5] in set(ZONA['concellos'])}
@@ -100,7 +100,8 @@ EXTC = {}   # línea -> código del concello con 'extension' en el que para (si 
 for tid, rows in st.items():
     if trips[tid]['route_id'] not in EXT: continue
     code, para = routes[trips[tid]['route_id']]['route_short_name'], {zof.get(r['stop_id']) for r in rows}
-    EXTC[code] = next(c for c in ZONA['extension'] if c in para or c == EXTC.get(code))
+    c = next((c for c in ZONA['extension'] if c in para or c == EXTC.get(code)), None)
+    if c: EXTC[code] = c
 cnt = collections.Counter((routes[t['route_id']]['route_short_name'], routes[t['route_id']]['route_long_name']) for t in trips.values())
 URB = {32: ('L1', '#B83A3A'), 33: ('L2', '#3557C0')}
 lines = []
