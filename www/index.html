@@ -244,7 +244,7 @@ body.mini-on .foot{margin-bottom:84px}
 <div id="setbg" hidden></div>
 <section id="settings" role="dialog" aria-modal="true" aria-labelledby="set-h" hidden>
   <div class="grab" id="set-grab" aria-hidden="true"></div><div class="sh"><b id="set-h">Ajustes</b><button class="setx" id="set-x" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <button class="row setvote" id="set-vote"><span class="t"><b id="set-vt">Vota la próxima zona</b><span id="set-vs">Mapa y votación en Novedades</span></span><span aria-hidden="true">›</span></button>
+  <button class="row setvote" id="set-vote"><span class="t"><b id="set-vt">Pide tu zona</b><span id="set-vs">Un voto por móvil, en Novedades</span></span><span aria-hidden="true">›</span></button>
   <h3 id="set-lang">Idioma</h3>
   <div class="lang" role="group" aria-label="Idioma / Lingua"><button id="l-es" aria-pressed="true">Castellano</button><button id="l-gl" aria-pressed="false">Galego</button></div>
   <h3 id="set-theme">Tema</h3>
@@ -1126,29 +1126,32 @@ const SECS=['home','routes','map','explore'];
 const isEx=v=>v==='news'||v==='lines'||v==='stops';
 const secIdx=v=>isEx(v)?3:SECS.indexOf(v);
 function swipeTo(dir){
-  const i=secIdx(view);if(i<0)return;const j=i+dir;if(j<0||j>=SECS.length)return;
+  const i=secIdx(view);if(i<0){if(dir<0&&hist.length)back();return}const j=i+dir;if(j<0||j>=SECS.length)return;
   const v=SECS[j]==='explore'?exTab:SECS[j];hist=[];show(v);$('v-'+v).scrollTop=0;
 }
 (function(){
   let x0=0,y0=0,t0=0,ok=false,drag=false,el=null,dxl=0;
   const blocked='input,textarea,select,.quick,#chips,#lpick,.cqf,.r-days,.r-map,.steps,#sheet,.lang,[role=slider]';
-  const target=dir=>{const i=secIdx(view),j=i+dir;return i<0||j<0||j>=SECS.length?null:j};
-  const reset=()=>{if(!el)return;el.style.transition='';el.style.transform='';el.style.opacity='';el=null;drag=false};
+  const den=()=>secIdx(view)<0,target=dir=>{const i=secIdx(view),j=i+dir;if(i<0)return dir<0&&hist.length?0:null;return j<0||j>=SECS.length?null:j};
+  let deb=null;const quita=()=>{if(deb){deb.classList.remove('sale');deb.style.transform='';deb=null}document.querySelectorAll('.view.encima').forEach(x=>x.classList.remove('encima'))};
+  const reset=()=>{if(!el)return;quita();el.style.transition='';el.style.transform='';el.style.opacity='';el=null;drag=false};
   addEventListener('touchstart',e=>{
     reset();
     if(e.touches.length!==1){ok=false;return}
     const tc=e.touches[0],tg=e.target;x0=tc.clientX;y0=tc.clientY;t0=Date.now();dxl=0;
     const edge=x0<28||x0>innerWidth-28;
-    ok=!(tg.closest&&tg.closest(blocked))&&(view!=='map'||edge)&&$('settings').hidden&&secIdx(view)>=0;
+    ok=!(tg.closest&&tg.closest(blocked))&&(view!=='map'||edge)&&$('settings').hidden&&(secIdx(view)>=0||hist.length>0);
   },{passive:true});
   addEventListener('touchmove',e=>{
     if(!ok)return;const tc=e.touches[0],dx=tc.clientX-x0,dy=tc.clientY-y0;
     if(!drag){
-      if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.4){drag=true;el=$('v-'+view);el.style.animation='none';el.style.transition='none';el.style.willChange='transform,opacity'}
+      if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.4){drag=true;el=$('v-'+view);el.style.animation='none';el.style.transition='none';el.style.willChange='transform,opacity';
+        if(den()&&dx>0&&movil.matches){const h=hist[hist.length-1];el.classList.add('encima');if(h.view!==view){deb=$('v-'+h.view);deb.classList.add('sale');deb.scrollTop=h.y||0}}}
       else if(Math.abs(dy)>12){ok=false;return}
       else return;
     }
     e.preventDefault();dxl=dx;
+    if(den()){const x=dx>0?dx:dx*.12;el.style.transform=`translate3d(${x}px,0,0)`;if(deb)deb.style.transform=`translate3d(${-26+26*Math.max(0,x)/innerWidth}%,0,0)`;return}
     const has=target(dx<0?1:-1)!=null,k=has?1:.28,x=dx*k;
     el.style.transform=`translate3d(${x}px,0,0)`;el.style.opacity=String(1-Math.min(Math.abs(x)/innerWidth,1)*.55);
   },{passive:false});
@@ -1156,23 +1159,24 @@ function swipeTo(dir){
     if(!ok)return;ok=false;const tc=e.changedTouches[0],dx=drag?dxl:tc.clientX-x0,dy=tc.clientY-y0,dt=Math.max(1,Date.now()-t0);
     const dir=dx<0?1:-1,has=target(dir)!=null,fast=Math.abs(dx)/dt>.5&&Math.abs(dx)>40,far=Math.abs(dx)>innerWidth*.28;
     if(!drag){if(dt<700&&Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*.5)swipeTo(dir);return}
+    if(den()&&has&&(far||fast)){const e0=el;el=null;drag=false;quita();e0.style.transform='';e0.style.willChange='';back(dx);e0.style.animation='';return}
     if(has&&(far||fast)){
       const e0=el;el=null;drag=false;
       e0.style.transition='transform .2s cubic-bezier(.3,.7,.4,1),opacity .2s ease-out';e0.style.transform=`translate3d(${-dir*innerWidth*.3}px,0,0)`;e0.style.opacity='0';
       setTimeout(()=>{e0.style.transition='';e0.style.transform='';e0.style.opacity='';e0.style.animation='';e0.style.willChange='';swipeTo(dir)},190);
     }else{
       const e0=el;e0.style.transition='transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s ease-out';e0.style.transform='translate3d(0,0,0)';e0.style.opacity='1';
-      el=null;drag=false;setTimeout(()=>{e0.style.transition='';e0.style.transform='';e0.style.opacity='';e0.style.animation='';e0.style.willChange=''},320);
+      el=null;drag=false;setTimeout(()=>{quita();e0.style.transition='';e0.style.transform='';e0.style.opacity='';e0.style.animation='';e0.style.willChange=''},320);
     }
   },{passive:true});
-  addEventListener('touchcancel',()=>{if(el){const e0=el;e0.style.transition='transform .25s ease-out,opacity .25s';e0.style.transform='';e0.style.opacity='';setTimeout(()=>{e0.style.transition='';e0.style.animation='';e0.style.willChange=''},260)}el=null;drag=false;ok=false},{passive:true});
+  addEventListener('touchcancel',()=>{quita();if(el){const e0=el;e0.style.transition='transform .25s ease-out,opacity .25s';e0.style.transform='';e0.style.opacity='';setTimeout(()=>{e0.style.transition='';e0.style.animation='';e0.style.willChange=''},260)}el=null;drag=false;ok=false},{passive:true});
 })();
 function show(v,push){
-  if(push&&view!==v)hist.push({view,cur});
+  if(push&&view!==v)hist.push({view,cur,y:yDe(view)});
   const ia=secIdx(view),ib=secIdx(v),rs=document.documentElement.style;
   if(ia>=0&&ib>=0&&ia!==ib){rs.setProperty('--dx',ib>ia?'32px':'-32px');rs.setProperty('--dy','0px')}else{rs.setProperty('--dx','0px');rs.setProperty('--dy','12px')}
   view=v;document.body.dataset.view=v;
-  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.querySelectorAll('.view').forEach(s=>{s.classList.remove('sinan');s.classList.toggle('on',s.id==='v-'+v)});
   /* dentro de un viaje, una parada o una línea sigue marcada la sección de la que vienes */
   const se=ib>=0?ib:Math.max(0,secIdx(hist[0]?.view));document.querySelector('nav').style.setProperty('--i',se);
   document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-current',k!==se?'false':ib>=0?'page':'true'));
@@ -1188,21 +1192,54 @@ function render(v,keepScroll){
   if(v==='home')renderHome();else if(v==='map')renderSheet();else if(v==='news')renderNews();else if(v==='lines')renderLines();else if(v==='stops')renderStops();else if(v==='info')renderInfo();else if(v==='routes')renderRoutes(keepScroll==='tick');else if(v==='detail'&&cur){if(cur.t==='trip')renderTrip();else if(cur.t==='plan'){renderPlan.keep=keepScroll==='tick';renderPlan()}else (cur.t==='stop'?renderStop:renderLine)()}
   if(keepScroll&&$('v-'+v))$('v-'+v).scrollTop=sc;
 }
-function go(c){if(c&&c.t==='stop')recUse('s:'+D.stops[c.s][3]);hist.push({view,cur});cur=c;show('detail');$('v-detail').scrollTop=0}
-function back(){const h=hist.pop();if(!h){show('home');return}cur=h.cur;show(h.view);$('v-'+h.view).scrollTop=0}
+const yDe=v=>$('v-'+v)?.scrollTop||0,movil=matchMedia('not all and (min-width:768px) and (min-height:500px)'),quieto=matchMedia('(prefers-reduced-motion:reduce)');
+/* entrar en un detalle lo trae desde la derecha; volver lo aparta y deja ver lo que había debajo */
+let animV=[];
+function desliza(k,a,b,ya){
+  animV.forEach(x=>x.finish());animV=[];
+  if(!movil.matches||quieto.matches||!Element.prototype.animate)return;
+  const A=$('v-'+a),B=$('v-'+b);B.classList.add('sinan');
+  if(a===b){animV=[B.animate([{transform:`translateX(${k*48}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:300,easing:'cubic-bezier(.32,.72,0,1)'})];return}
+  const o={duration:ya!=null?260:400,easing:'cubic-bezier(.32,.72,0,1)'},arr=k>0?B:A,aba=k>0?A:B,x0=ya||0;
+  A.classList.add('sale');A.scrollTop=yA;arr.classList.add('encima');
+  const fin=()=>{A.classList.remove('sale');arr.classList.remove('encima')};
+  const dentro=[{transform:`translateX(${x0}px)`},{transform:'translateX(100%)'}],bajo=[{transform:`translateX(${-26+26*x0/innerWidth}%)`,opacity:.6+.4*x0/innerWidth},{transform:'none',opacity:1}];
+  const m=arr.animate(k>0?[...dentro].reverse():dentro,o),n=aba.animate(k>0?[...bajo].reverse():bajo,o);m.onfinish=fin;animV=[m,n];
+}
+let yA=0;
+function go(c){if(c&&c.t==='stop')recUse('s:'+D.stops[c.s][3]);const a=view;yA=yDe(a);hist.push({view,cur,y:yA});cur=c;show('detail');$('v-detail').scrollTop=0;desliza(1,a,'detail')}
+function back(ya){const a=view,h=hist.pop();yA=yDe(a);if(!h){show('home');return}cur=h.cur;show(h.view);$('v-'+h.view).scrollTop=h.y||0;desliza(-1,a,h.view,typeof ya==='number'?ya:null)}
 let exTab=store.get('bp-ex2','news');
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v==='explore'?exTab:b.dataset.v;hist=[];show(v);$('v-'+v).scrollTop=0};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){hist=[];show(b.dataset.x);$('v-'+b.dataset.x).scrollTop=0}});
 $('mini').onclick=()=>{if(trk)go({t:'trip',r:trk.r,di:trk.di})};
 $('minix').onclick=()=>setTrk(null);
 $('info-btn').onclick=()=>{closeSet();if(view!=='info')show('info',true)};
-function openSet(){$('setbg').hidden=false;$('settings').hidden=false;$('set-x').focus()}
+function openSet(){$('setbg').hidden=false;$('settings').hidden=false;$('set-x').focus({focusVisible:false})}
 function closeSet(){$('setbg').hidden=true;$('settings').hidden=true}
-$('set-btn').onclick=openSet;$('set-x').onclick=closeSet;$('setbg').onclick=closeSet;
-(()=>{const S=$('settings');let y0=null,dy=0;
- S.addEventListener('touchstart',e=>{if(S.scrollTop>0)return;y0=e.touches[0].clientY;dy=0;S.style.transition='none'},{passive:true});
- S.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);S.style.transform=`translateY(${dy}px)`},{passive:true});
- S.addEventListener('touchend',()=>{if(y0==null)return;S.style.transition='transform .2s ease';if(dy>90){S.style.transform='translateY(110%)';setTimeout(()=>{closeSet();S.style.transform='';S.style.transition=''},200)}else S.style.transform='';y0=null},{passive:true});})();
+/* paneles que suben desde abajo: se cierran bajándolos con el dedo, o solos al tocar fuera */
+function bajaPanel(box,bg,fin,y=0){
+  const f=()=>{box.style.transform='';fin()};
+  if(!movil.matches||quieto.matches||!box.animate)return f();
+  if(bg)bg.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'}).onfinish=e=>setTimeout(()=>e.target.cancel());
+  box.animate([{transform:`translateY(${y}px)`},{transform:'translateY(110%)'}],{duration:240,easing:'cubic-bezier(.4,0,.7,.4)'}).onfinish=f;
+}
+function arrastra(box,bg,fin){
+  let y0=null,x0=0,t0=0,dy=0,on=false;
+  box.addEventListener('touchstart',e=>{on=false;dy=0;y0=!movil.matches||e.touches.length>1||box.scrollTop>0||e.target.closest('.steps,input,select')?null:e.touches[0].clientY;x0=e.touches[0].clientX;t0=Date.now()},{passive:true});
+  box.addEventListener('touchmove',e=>{if(y0==null)return;const d=e.touches[0].clientY-y0;
+    if(!on){if(d<-6||Math.abs(e.touches[0].clientX-x0)>14){y0=null;return}if(d<8)return;on=true}
+    if(e.cancelable)e.preventDefault();dy=Math.max(0,d-8);box.style.transform=`translateY(${dy}px)`},{passive:false});
+  const suelta=()=>{if(y0==null||!on){y0=null;return}y0=null;
+    if(dy>110||(dy>30&&dy/Math.max(1,Date.now()-t0)>.5))return bajaPanel(box,bg,fin,dy);
+    box.style.transform='';if(!quieto.matches)box.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:320,easing:'cubic-bezier(.32,.72,0,1)'})};
+  box.addEventListener('touchend',suelta,{passive:true});box.addEventListener('touchcancel',suelta,{passive:true});
+}
+const cierraSet=()=>bajaPanel($('settings'),$('setbg'),closeSet);
+$('set-btn').onclick=openSet;$('set-x').onclick=cierraSet;$('setbg').onclick=cierraSet;
+arrastra($('settings'),$('setbg'),closeSet);
+arrastra($('sheet'),null,()=>{if(walkTo!=null)endWalk();else{sheetS=null;renderSheet()}});
+arrastra($('csheet'),null,()=>concSheet(null));
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSet()});
 let theme=store.get('bp-theme','auto');
 function applyTheme(th){theme=th;store.set('bp-theme',th);if(th==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=th;
@@ -1255,6 +1292,7 @@ function setCompact(c){if(document.body.classList.contains('hc')===c)return;
 /* 3.15.2: la cabecera flota encima del contenido; al encogerse no mueve nada ni toca el desplazamiento */
 (()=>{const hd=document.querySelector('header'),m=document.querySelector('main');
   const f=()=>{const h=hd.offsetHeight;m.style.setProperty('--hcur',h+'px');if(!document.body.classList.contains('hc'))m.style.setProperty('--hh',h+'px')};
+  const nv=document.querySelector('nav'),g=()=>document.documentElement.style.setProperty('--nb',(movil.matches?nv.offsetHeight:0)+'px');g();new ResizeObserver(g).observe(nv,{box:'border-box'});movil.addEventListener&&movil.addEventListener('change',g);
   f();new ResizeObserver(f).observe(hd,{box:'border-box'});addEventListener('resize',f)})();
 let lastY=0,acc=0;
 document.querySelector('main').addEventListener('scroll',e=>{
@@ -1556,8 +1594,8 @@ const xseg=a=>`<div class="xseg" role="tablist"><button data-x="news" aria-press
 const MP_ON=['36038','36041','36026','36058','36005','36002','36060','36061','36901'],MP_VOTE=['36051','36006'];
 const NVI=(()=>{const g=p=>`<i aria-hidden="true"><svg viewBox="0 0 24 24">${p}</svg></i>`;return {
  vu:g('<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 0 0-10h-2"/>'),ga:g('<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>'),co:g('<path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/>'),pu:g('<path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>')}})();
-const NWS={es:{nvH:'Nuevo en Rumbo',old:'Versiones anteriores',gal:'Ver toda Galicia en el mapa',nv:[['pu','Vilanova y A Illa de Arousa','Sus líneas, horarios y precios.'],['vu','Para volver','Cada viaje te dice los buses de vuelta y cuál es el último.'],['ga','Galicia entera en el mapa','Con los buses en marcha según el horario.'],['co','Comparte tu bus','Envía un viaje con un enlace o guárdalo en el calendario.']],avH:'Avisos del servicio',avOk:'Todo en orden: hoy no hay avisos.',voH:'Vota la próxima zona',voS:'Ya llegamos a {n} concellos. La próxima la decidís vosotros.',voOn:'Ya disponible',voNext:'Preparadas',tk:'Seguir @rumbo.galicia en TikTok',chH:'Qué hay de nuevo',ch:[['3.18','Rumbo, mejor acabada: tarjetas más claras, bus nuevo y paradas más fáciles de leer. Cada viaje te dice con qué bus vuelves y cuál es el último, el mapa enseña los buses en marcha según el horario y puedes compartir tu bus con un enlace. Vilanova y A Illa de Arousa: sus líneas, horarios y precios. Además, pide tu zona y mira cómo va la votación.'],['3.17','Vilagarcía de Arousa: sus líneas, horarios y precios, y el bus a Pontevedra, Caldas, Vilanova, A Illa y Catoira.'],['3.16','Nueva vista para ordenador y tablet: menú lateral y dos columnas.'],['3.14','Nuevo diseño, Caldas de Reis y Barro, y el precio oficial de cada viaje.'],['3.13','Rumbo Galicia llega a la web: horarios de Pontevedra, mapa y avisos del servicio.']],fH:'¿Cuánto cuesta?',fFrom:'Desde',fTo:'Hasta',fCash:'Billete',fTmg:'Con tarjeta TMG',fSame:'Elige dos concellos distintos.',tjH:'Tarjetas y descuentos',tj:[['Tarjeta TMG','10 % menos en cada viaje y más descuento si viajas a menudo.'],['Xente Nova (menores de 21)','Viajes gratis, hasta 60 al mes en 2027.'],['Tarifa +65','Viajes gratis para mayores de 65, hasta 60 al mes en 2027.']],tjL:'Cómo conseguirlas en bus.gal',sgH:'¿Se te ocurre algo?',sgS:'Pide una función o avísanos de un error. Lo leemos todo.',sgB:'Enviar sugerencia',exH:'Líneas y paradas'},
- gl:{nvH:'Novo en Rumbo',old:'Versións anteriores',gal:'Ver toda Galicia no mapa',nv:[['pu','Vilanova e A Illa de Arousa','As súas liñas, horarios e prezos.'],['vu','Para volver','Cada viaxe diche os buses de volta e cal é o último.'],['ga','Galicia enteira no mapa','Cos buses en marcha segundo o horario.'],['co','Comparte o teu bus','Envía unha viaxe cunha ligazón ou gárdaa no calendario.']],avH:'Avisos do servizo',avOk:'Todo en orde: hoxe non hai avisos.',voH:'Vota a próxima zona',voS:'Xa chegamos a {n} concellos. A próxima decidídela vós.',voOn:'Xa dispoñible',voNext:'Preparadas',tk:'Seguir @rumbo.galicia en TikTok',chH:'Que hai de novo',ch:[['3.18','Rumbo, mellor acabada: tarxetas máis claras, bus novo e paradas máis doadas de ler. Cada viaxe diche con que bus volves e cal é o último, o mapa amosa os buses en marcha segundo o horario e podes compartir o teu bus cunha ligazón. Vilanova e A Illa de Arousa: as súas liñas, horarios e prezos. Ademais, pide a túa zona e mira como vai a votación.'],['3.17','Vilagarcía de Arousa: as súas liñas, horarios e prezos, e o bus a Pontevedra, Caldas, Vilanova, A Illa e Catoira.'],['3.16','Nova vista para ordenador e tableta: menú lateral e dúas columnas.'],['3.14','Novo deseño, Caldas de Reis e Barro, e o prezo oficial de cada viaxe.'],['3.13','Rumbo Galicia chega á web: horarios de Pontevedra, mapa e avisos do servizo.']],fH:'Canto custa?',fFrom:'Desde',fTo:'Ata',fCash:'Billete',fTmg:'Con tarxeta TMG',fSame:'Escolle dous concellos distintos.',tjH:'Tarxetas e descontos',tj:[['Tarxeta TMG','Un 10 % menos en cada viaxe e máis desconto se viaxas a miúdo.'],['Xente Nova (menores de 21)','Viaxes de balde, ata 60 ao mes en 2027.'],['Tarifa +65','Viaxes de balde para maiores de 65, ata 60 ao mes en 2027.']],tjL:'Como conseguilas en bus.gal',sgH:'Ocórreseche algo?',sgS:'Pide unha función ou avísanos dun erro. Lémolo todo.',sgB:'Enviar suxestión',exH:'Liñas e paradas'}};
+const NWS={es:{nvH:'Nuevo en Rumbo',old:'Versiones anteriores',gal:'Ver toda Galicia en el mapa',nv:[['pu','Vilanova y A Illa de Arousa','Sus líneas, horarios y precios.'],['vu','Para volver','Cada viaje te dice los buses de vuelta y cuál es el último.'],['ga','Galicia entera en el mapa','Con los buses en marcha según el horario.'],['co','Comparte tu bus','Envía un viaje con un enlace o guárdalo en el calendario.']],avH:'Avisos del servicio',avOk:'Todo en orden: hoy no hay avisos.',voH:'Pide tu zona',voS:'Ya llegamos a {n} concellos. La próxima la decidís vosotros.',voOn:'Ya disponible',voNext:'Preparadas',tk:'Seguir @rumbo.galicia en TikTok',chH:'Qué hay de nuevo',ch:[['3.18','Rumbo, mejor acabada: tarjetas más claras, bus nuevo y paradas más fáciles de leer. Cada viaje te dice con qué bus vuelves y cuál es el último, el mapa enseña los buses en marcha según el horario y puedes compartir tu bus con un enlace. Vilanova y A Illa de Arousa: sus líneas, horarios y precios. Además, pide tu zona y mira cómo va la votación.'],['3.17','Vilagarcía de Arousa: sus líneas, horarios y precios, y el bus a Pontevedra, Caldas, Vilanova, A Illa y Catoira.'],['3.16','Nueva vista para ordenador y tablet: menú lateral y dos columnas.'],['3.14','Nuevo diseño, Caldas de Reis y Barro, y el precio oficial de cada viaje.'],['3.13','Rumbo Galicia llega a la web: horarios de Pontevedra, mapa y avisos del servicio.']],fH:'¿Cuánto cuesta?',fFrom:'Desde',fTo:'Hasta',fCash:'Billete',fTmg:'Con tarjeta TMG',fSame:'Elige dos concellos distintos.',tjH:'Tarjetas y descuentos',tj:[['Tarjeta TMG','10 % menos en cada viaje y más descuento si viajas a menudo.'],['Xente Nova (menores de 21)','Viajes gratis, hasta 60 al mes en 2027.'],['Tarifa +65','Viajes gratis para mayores de 65, hasta 60 al mes en 2027.']],tjL:'Cómo conseguirlas en bus.gal',sgH:'¿Se te ocurre algo?',sgS:'Pide una función o avísanos de un error. Lo leemos todo.',sgB:'Enviar sugerencia',exH:'Líneas y paradas'},
+ gl:{nvH:'Novo en Rumbo',old:'Versións anteriores',gal:'Ver toda Galicia no mapa',nv:[['pu','Vilanova e A Illa de Arousa','As súas liñas, horarios e prezos.'],['vu','Para volver','Cada viaxe diche os buses de volta e cal é o último.'],['ga','Galicia enteira no mapa','Cos buses en marcha segundo o horario.'],['co','Comparte o teu bus','Envía unha viaxe cunha ligazón ou gárdaa no calendario.']],avH:'Avisos do servizo',avOk:'Todo en orde: hoxe non hai avisos.',voH:'Pide a túa zona',voS:'Xa chegamos a {n} concellos. A próxima decidídela vós.',voOn:'Xa dispoñible',voNext:'Preparadas',tk:'Seguir @rumbo.galicia en TikTok',chH:'Que hai de novo',ch:[['3.18','Rumbo, mellor acabada: tarxetas máis claras, bus novo e paradas máis doadas de ler. Cada viaxe diche con que bus volves e cal é o último, o mapa amosa os buses en marcha segundo o horario e podes compartir o teu bus cunha ligazón. Vilanova e A Illa de Arousa: as súas liñas, horarios e prezos. Ademais, pide a túa zona e mira como vai a votación.'],['3.17','Vilagarcía de Arousa: as súas liñas, horarios e prezos, e o bus a Pontevedra, Caldas, Vilanova, A Illa e Catoira.'],['3.16','Nova vista para ordenador e tableta: menú lateral e dúas columnas.'],['3.14','Novo deseño, Caldas de Reis e Barro, e o prezo oficial de cada viaxe.'],['3.13','Rumbo Galicia chega á web: horarios de Pontevedra, mapa e avisos do servizo.']],fH:'Canto custa?',fFrom:'Desde',fTo:'Ata',fCash:'Billete',fTmg:'Con tarxeta TMG',fSame:'Escolle dous concellos distintos.',tjH:'Tarxetas e descontos',tj:[['Tarxeta TMG','Un 10 % menos en cada viaxe e máis desconto se viaxas a miúdo.'],['Xente Nova (menores de 21)','Viaxes de balde, ata 60 ao mes en 2027.'],['Tarifa +65','Viaxes de balde para maiores de 65, ata 60 ao mes en 2027.']],tjL:'Como conseguilas en bus.gal',sgH:'Ocórreseche algo?',sgS:'Pide unha función ou avísanos dun erro. Lémolo todo.',sgB:'Enviar suxestión',exH:'Liñas e paradas'}};
 let nwF=null;
 function renderNews(){
   const N=NWS[L],all=avAll(),seen=avSeen();
@@ -1718,7 +1756,7 @@ function avSheet(){
   sh.innerHTML=`<div class="cbg"></div><div class="cbox"><div class="avhd"><h2 id="avt">${esc(t('avH'))}</h2><button class="ax" id="avx2" aria-label="${esc(t('close'))}">×</button></div>${all.length?all.map(a=>avCard(a,seen,`<div class="avtags">${tg(a)}</div>`)).join(''):`<div class="avk"><i aria-hidden="true"></i><div><b>${esc(t('avOkH'))}</b><span>${esc(t('avOkS'))}</span></div></div>`}${ml.length?`<h3>${esc(t('avMy'))}</h3><div class="avml">${ml.map(i=>{const c=avFor({li:i}).length;return `<button data-l="${i}" class="${c?'mal':''}">${badge(D.lines[i])}<span>${esc(t(c?'avCon':'avSin'))}</span></button>`}).join('')}</div>`:''}<button class="avn" id="avnw"><b>${esc(NWS[L].nvH)}</b><span aria-hidden="true">›</span></button></div>`;
   document.body.appendChild(sh);
   const close=()=>{store.set('bp-avseen',[...new Set([...seen,...all.map(a=>a.id)])]);sh.remove();avBadge()};
-  $('avx2').onclick=close;sh.querySelector('.cbg').onclick=close;
+  const cb=sh.querySelector('.cbox'),bg=sh.querySelector('.cbg'),sale=()=>bajaPanel(cb,bg,close);$('avx2').onclick=sale;bg.onclick=sale;arrastra(cb,bg,close);
   sh.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{close();openStop(+b.dataset.s)});
   sh.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{close();go({t:'line',li:+b.dataset.l,dir:null,off:0})});
   $('avnw').onclick=()=>{close();hist=[];show('news')};
@@ -2169,6 +2207,7 @@ function updMini(){
   bar.style.bottom=(nav.offsetHeight+10)+'px';
   const lbl=`${l.label}, ${D.stops[r.toS][0]}, ${mbText()}`;
   $('mini').setAttribute('aria-label',lbl);
+  const q=off0=>off0?0:Math.max(0,Math.min(1,(nowMin()-r.dep)/Math.max(1,r.arr-r.dep)));$('mini').style.setProperty('--q',q(D.dates.indexOf(trk.date)-dayIndex(0)));
   $('mini').innerHTML=`${badge(l)}<span class="tx"><b>${esc(shortN(D.stops[r.toS][0]))}</b><small>${esc(shortN(D.stops[r.fromS][0]))} · ${hhmm(r.dep)} → ${hhmm(r.arr)}</small></span><span class="n">${esc(mbText())}</span>`;
 }
 
@@ -2319,7 +2358,7 @@ function lang(l){
   $('l-es').setAttribute('aria-pressed',l==='es');$('l-gl').setAttribute('aria-pressed',l==='gl');
   $('set-h').textContent=t('settings');$('set-btn').setAttribute('aria-label',t('settings'));$('set-lang').textContent=t('langH');$('set-theme').textContent=t('themeH');$('th-auto').textContent=t('thAuto');$('th-light').textContent=t('thLight');$('th-dark').textContent=t('thDark');$('set-text').textContent=t('textH');$('ts-0').textContent=t('txN');$('ts-1').textContent=t('txL');$('ts-2').textContent=t('txXL');$('set-info').textContent=t('infoRow');$('set-x').setAttribute('aria-label',t('close'));
   ['home','routes','map','explore'].forEach(k=>$('n-'+k).textContent=t(k));['xs-l1','xs-s1'].forEach((id,k)=>$(id).textContent=t(k?'stopsT':'linesT'));$('xs-n1').textContent=t('newsT');
-  $('t-stops').textContent=t('stops');$('set-vt').textContent=l==='gl'?'Vota a próxima zona':'Vota la próxima zona';$('set-vs').textContent=l==='gl'?'Mapa e votación en Novidades':'Mapa y votación en Novedades';$('set-cons').textContent=l==='gl'?'Permisos':'Permisos';$('set-cons2').textContent=l==='gl'?'Privacidade e localización':'Privacidad y ubicación';$('q').placeholder=t('search');$('near').textContent=t('near');$('sub').textContent=t('sub');
+  $('t-stops').textContent=t('stops');$('set-vt').textContent=l==='gl'?'Pide a túa zona':'Pide tu zona';$('set-vs').textContent=l==='gl'?'Un voto por móbil, en Novidades':'Un voto por móvil, en Novedades';$('set-cons').textContent=l==='gl'?'Permisos':'Permisos';$('set-cons2').textContent=l==='gl'?'Privacidade e localización':'Privacidad y ubicación';$('q').placeholder=t('search');$('near').textContent=t('near');$('sub').textContent=t('sub');
   $('zi').setAttribute('aria-label',t('zin'));$('zo').setAttribute('aria-label',t('zout'));$('loc').setAttribute('aria-label',t('me'));
   if(!D)return;
   hintMsg(mapFallback?t('noTiles'):offMap?t('offTiles'):t('hint'));
@@ -3092,6 +3131,29 @@ body nav button:is([aria-current=page],[aria-current=true]) svg{stroke:currentCo
 .nwg{display:block;width:100%;min-height:48px;margin-top:6px;border:0;background:none;color:var(--river);font:700 calc(15px*var(--ts)) Overpass,sans-serif;cursor:pointer}
 .nwpie{margin-top:22px}.nwpie a{display:block;padding:13px 2px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}.nwpie b{display:block;font:700 calc(17px*var(--ts))/1.2 var(--head);color:var(--river)}.nwpie span{display:block;margin-top:2px;color:var(--mute);font-size:calc(14.5px*var(--ts))}
 @media(min-width:1024px){.nwpie{display:block!important}}
+/* ideas de iOS: barras translúcidas, selector ligero, paneles con asa y pantallas que entran de lado */
+.xseg,#settings .lang,.cseg{background:light-dark(#0E6B7817,#ffffff14)!important;border-radius:999px!important;padding:3px!important;gap:0!important;box-shadow:none!important;border:0!important}
+.xseg button,#settings .lang button,.cseg button{height:calc(26px + 12px*var(--ts))!important;border-radius:999px!important;border:0!important;background:none;color:var(--ink)!important;font-weight:600!important}
+.xseg button[aria-pressed=true],#settings .lang button[aria-pressed=true],.cseg button[aria-pressed=true]{background:light-dark(#fff,#2B5660)!important;color:light-dark(#0E6B78,#fff)!important;font-weight:700!important;box-shadow:0 1px 1px #13262b14,0 3px 10px light-dark(#13262b24,#0006)!important}
+.view.sinan{animation:none!important}.view.sale{display:block!important;animation:none!important;pointer-events:none}.view.encima{z-index:3;box-shadow:-14px 0 40px #0c1e2333}
+@keyframes panel{from{transform:translateY(105%)}}
+@media not all and (min-width:768px) and (min-height:500px){
+body nav{position:fixed;left:0;right:0;bottom:0;z-index:19;background:light-dark(#F3F1ECC7,#0E191CC9);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px)}
+body.hc:not([data-view=map]) header{background:light-dark(#F3F1ECCC,#0E191CCC)!important;-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px)}
+body[data-view=map] nav{-webkit-backdrop-filter:none;backdrop-filter:none;background:light-dark(#F3F1ECF2,#0E191CF2)}
+.view:not(#v-map){padding-bottom:var(--nb,60px)}
+#v-map .maplibregl-ctrl-bottom-right,#v-map .maplibregl-ctrl-bottom-left{bottom:var(--nb,60px)}
+#v-map .ctl{bottom:calc(62px + var(--nb,60px))!important}#v-map .bnote{bottom:calc(58px + var(--nb,60px))!important}#v-map .hint{bottom:calc(28px + var(--nb,60px))}
+#sheet{bottom:calc(8px + var(--nb,60px))}.csheet{bottom:calc(12px + var(--nb,60px))!important}
+body:is([data-view=routes],[data-view=news],[data-view=lines],[data-view=stops]) header h1 #appname{font-size:30px;line-height:1.05}
+#settings,#avsh .cbox,#sheet,#csheet{animation:panel .42s cubic-bezier(.32,.72,0,1);overscroll-behavior:contain}
+#setbg,#avsh .cbg{animation:vfade .25s}
+#avsh .cbox:before,#sheet:before,.csheet:before{content:"";display:block;width:38px;height:5px;margin:-6px auto 12px;border-radius:3px;background:light-dark(#13262b33,#ffffff40)}
+#sheet:before{margin:8px auto 0}.csheet:before{background:#ffffff66;margin:-8px auto 10px}
+}
+@media (prefers-reduced-transparency:reduce){body nav,body.hc header{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+#mini{position:relative;overflow:hidden;border-radius:22px;background:#0C1C20F0}#minix{border-radius:22px;background:#0C1C20F0}
+#mini:after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:0 0;transform:scaleX(var(--q,0));background:#F4C54A}
 /* mapa de Galicia */
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib a{font-size:10.5px!important}#v-map .ctl{bottom:62px}#v-map .bnote{bottom:58px}
 .csheet[hidden],.galb[hidden]{display:none}
