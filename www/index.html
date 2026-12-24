@@ -82,8 +82,8 @@ body .hbar .qc{min-height:40px;border-radius:999px;font-size:calc(14px*var(--ts)
 /* tarjetas y barra inferior flotante */
 .list{border-radius:22px}
 body nav{margin:0 10px calc(8px + env(safe-area-inset-bottom));padding:22px 6px 6px;border-radius:26px;border:1px solid var(--line);background:light-dark(#FFFFFFF0,#13252AF0);box-shadow:0 10px 30px light-dark(#13262B26,#0008)}
-body nav button[aria-current=page]{background:var(--top);color:#fff;box-shadow:0 0 18px light-dark(#0E6B7840,#36C3D159)}
-body nav button[aria-current=page] svg{stroke:#fff}
+body nav button:is([aria-current=page],[aria-current=true]){background:var(--top);color:#fff;box-shadow:0 0 18px light-dark(#0E6B7840,#36C3D159)}
+body nav button:is([aria-current=page],[aria-current=true]) svg{stroke:#fff}
 /* viaje paso a paso */
 .fare{margin:14px 0 4px;padding:14px 16px;border-radius:20px;background:var(--card);border:1px solid var(--line)}.fare .fh{display:block;font:800 calc(15px*var(--ts)) Overpass,sans-serif;margin-bottom:4px}.fare p{margin:4px 0;font-size:calc(14px*var(--ts));color:var(--mute)}.fare p b{color:var(--ink)}.fare .fx{font-size:calc(16px*var(--ts));color:var(--ink)}.fare a{display:inline-block;margin-top:6px;min-height:32px;font-weight:800;color:var(--river);text-decoration:none}
 body .lv:not([data-ph=bus]):not([data-ph=done]){background:radial-gradient(220px 140px at 90% 0%,#36C3D155,transparent 70%),linear-gradient(165deg,#15899A,#0E6B78 50%,#094A54);color:#fff;border:0;border-radius:22px;box-shadow:0 14px 32px light-dark(#0E6B7845,#36C3D126)}
@@ -239,7 +239,7 @@ body.mini-on .foot{margin-bottom:84px}
   </div>
   <button class="tick" id="tick"></button>
   <div class="hl" id="hl" hidden></div>
-  <svg class="sky" id="sky" preserveAspectRatio="xMidYMax slice" aria-hidden="true" fill="currentColor"></svg><div class="hroad" aria-hidden="true"></div><div class="rbus" id="rbus" aria-hidden="true"></div>
+  <svg class="sky" id="sky" preserveAspectRatio="xMidYMax slice" aria-hidden="true" fill="currentColor"></svg>
 </header>
 <div id="setbg" hidden></div>
 <section id="settings" role="dialog" aria-modal="true" aria-labelledby="set-h" hidden>
@@ -500,30 +500,22 @@ h3{font:700 14px/1.3 Overpass,sans-serif;color:var(--river);margin:22px 0 8px}
 #sheet .sh{display:flex;align-items:center;gap:2px;padding:6px 4px 4px 14px;border-bottom:1px solid var(--line)}
 #sheet .sh b{flex:1;font:700 23px/1.1 var(--head)}
 .x{width:44px;height:44px;font-size:calc(26px*var(--ts));color:var(--mute);flex:none}
-.road{position:absolute;left:0;right:0;top:0;height:24px;pointer-events:none;z-index:6}
-.road::after{content:"";position:absolute;left:0;right:0;bottom:1px;border-bottom:2px dashed light-dark(#13262b22,#ffffff22)}
-#nbus{position:absolute;left:0;bottom:2px;width:40px;height:23px;transition:transform .7s cubic-bezier(.45,.05,.25,1);will-change:transform}
-#nbus svg{width:40px;height:23px;display:block;transition:transform .2s}
-#nbus.left svg{transform:scaleX(-1)}
-#nbus.go .body{animation:bob .18s ease-in-out infinite alternate}
-#nbus.go .wh>g{animation:spin .35s linear infinite}
 @keyframes bob{to{transform:translateY(-1.2px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#nbus{transition:none}}
 nav{position:relative;display:flex;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:25px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;height:50px;border-radius:16px;font-size:calc(12px*var(--ts));font-weight:700;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-nav button[aria-current=page]{color:#13262B;background:var(--acc)}
-nav button[aria-current=page] svg{stroke:#13262B}
+nav button:is([aria-current=page],[aria-current=true]){color:#13262B;background:var(--acc)}
+nav button:is([aria-current=page],[aria-current=true]) svg{stroke:#13262B}
 </style>
 <div id="minibar"><button id="mini"></button><button id="minix" aria-label="Dejar de seguir el viaje">×</button></div>
 <nav>
   <div class="sbrand" aria-hidden="true"><span class="mark"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="4" fill="#FFFFFF"/><rect x="6.5" y="5.5" width="11" height="6" rx="1.5" fill="#0E6B78"/><rect x="4" y="13" width="16" height="1.6" fill="#F4C54A"/><circle cx="8" cy="16" r="1.1" fill="#0E6B78"/><circle cx="16" cy="16" r="1.1" fill="#0E6B78"/><rect x="6" y="18" width="3" height="3" rx="1" fill="#FFFFFF"/><rect x="15" y="18" width="3" height="3" rx="1" fill="#FFFFFF"/></svg></span><b>Rumbo<small>Galicia</small></b></div>
-  <div class="road" aria-hidden="true"><div id="nbus"><svg viewBox="0 0 40 23"><g class="body"><rect x="1.5" y="2" width="36" height="15" rx="4.5" fill="#FFFFFF" stroke="#0E6B78" stroke-width="1.6"/><rect x="5" y="5" width="6" height="5" rx="1.2" fill="#0E6B78"/><rect x="13" y="5" width="6" height="5" rx="1.2" fill="#0E6B78"/><rect x="21" y="5" width="6" height="5" rx="1.2" fill="#0E6B78"/><path d="M29.5 5h4.3a2.2 2.2 0 0 1 2.2 2.2V11h-6.5z" fill="#F4C54A"/><rect x="1.5" y="12.2" width="36" height="2.4" fill="#F4C54A"/><circle cx="36.3" cy="14.8" r="1" fill="#F4C54A"/></g><g class="wh" transform="translate(10 18)"><g><circle r="3.4" fill="#13262B"/><circle r="1.3" fill="#FFFFFF"/><path d="M0-3.4V3.4" stroke="#FFFFFF" stroke-width=".8"/></g></g><g class="wh" transform="translate(29 18)"><g><circle r="3.4" fill="#13262B"/><circle r="1.3" fill="#FFFFFF"/><path d="M0-3.4V3.4" stroke="#FFFFFF" stroke-width=".8"/></g></g></svg></div></div>
+  <span class="nind" aria-hidden="true"></span>
   <button data-v="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span id="n-home">Inicio</span></button>
   <button data-v="routes"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg><span id="n-routes">Rutas</span></button>
   <button data-v="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span id="n-map">Mapa</span></button>
-  <button data-v="explore"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3"/></svg><span id="n-explore">Novedades</span><i id="nv-dot" hidden></i></button>
+  <button data-v="explore"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.500 9h6M7.500 13h6M7.500 16h3"/></svg><span id="n-explore">Novedades</span><i id="nv-dot" hidden></i></button>
 </nav>
 
 <script src="lib/maplibre-gl.js"></script>
@@ -1061,16 +1053,6 @@ function renderWalk(el){
 }
 
 /* ---------- vistas y navegación ---------- */
-let busX=null,busT;
-function moveBus(instant){
-  const b=document.querySelector('nav button[aria-current=page]'),bus=$('nbus');if(!b||!bus)return;
-  const nr=b.parentElement.getBoundingClientRect(),r=b.getBoundingClientRect(),x=Math.round(r.left-nr.left+r.width/2-20);
-  if(busX===x)return;
-  if(instant||busX===null||matchMedia('(prefers-reduced-motion: reduce)').matches){bus.style.transition='none';bus.style.transform=`translateX(${x}px)`;bus.offsetWidth;bus.style.transition='';busX=x;return}
-  bus.classList.toggle('left',x<busX);bus.classList.add('go');bus.style.transform=`translateX(${x}px)`;busX=x;
-  clearTimeout(busT);busT=setTimeout(()=>bus.classList.remove('go'),700);
-}
-addEventListener('resize',()=>{busX=null;moveBus(true)});
 const SECS=['home','routes','map','explore'];
 const isEx=v=>v==='news'||v==='lines'||v==='stops';
 const secIdx=v=>isEx(v)?3:SECS.indexOf(v);
@@ -1122,9 +1104,10 @@ function show(v,push){
   if(ia>=0&&ib>=0&&ia!==ib){rs.setProperty('--dx',ib>ia?'32px':'-32px');rs.setProperty('--dy','0px')}else{rs.setProperty('--dx','0px');rs.setProperty('--dy','12px')}
   view=v;document.body.dataset.view=v;
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',(b.dataset.v===v||(b.dataset.v==='explore'&&isEx(v)))?'page':'false'));
+  /* dentro de un viaje, una parada o una línea sigue marcada la sección de la que vienes */
+  const se=ib>=0?ib:Math.max(0,secIdx(hist[0]?.view));document.querySelector('nav').style.setProperty('--i',se);
+  document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-current',k!==se?'false':ib>=0?'page':'true'));
   if(isEx(v)){exTab=v;store.set('bp-ex2',v)}
-  moveBus();
   lastY=0;acc=0;setCompact(v==='map'&&walkTo==null&&sheetS==null);setTimeout(updCtx,0);
   if(v==='map'){if(gl)gl.resize();else fit();if(me)startWatch()}else if(walkTo==null)stopWatch();
   render(v);
@@ -1308,9 +1291,6 @@ function skyUpdate(force){
   sk.setAttribute('viewBox',x0+' 0 '+vbw+' 46');
   const wait=!!lastM&&(lastM.k==='trip'||lastM.k==='walk'||lastM.k==='stop'||(lastM.mins!=null&&lastM.mins<=45));
   hd.classList.toggle('live',wait);document.body.classList.toggle('hlive',wait);
-  const b=$('rbus');if(!b.firstChild)b.innerHTML=BUSS;
-  let p=null;if(lastM&&lastM.k!=='walk'&&lastM.k!=='stop'){if(lastM.k==='trip'&&lastM.pos!=null)p=lastM.pos;else if(lastM.mins!=null)p=1-Math.max(0,Math.min(60,lastM.mins))/60}
-  b.hidden=p==null||!wait;if(p!=null)b.style.left=(4+p*86).toFixed(1)+'%';
 }
 addEventListener('resize',()=>{try{skyUpdate()}catch(e){}});
 
@@ -2285,7 +2265,7 @@ async function loadData(){
   return [remote,cached,ok(local)?local:null].filter(Boolean).sort((a,b)=>last(b)-last(a))[0];
 }
 if(location.hash==='#test')window.__bp={openSheet:s=>openSheet(s),walkRoute:s=>walkRoute(s),get D(){return D},planDay,planX,names,dayIndex,openRoutes,openStop,go,render,alightToggle,get view(){return view},get gl(){return gl},get offMap(){return offMap}};
-lang(L);$('hint').textContent=t('loading');requestAnimationFrame(()=>moveBus(true));
+lang(L);$('hint').textContent=t('loading');
 loadData().then(async d=>{
   if(!d)throw 0;D=d;prep();lang(L);
   if(!(await setupGL())){mapFallback=true;setupSvg();hintMsg(t('noTiles'))}else if(offMap)hintMsg(t('offTiles'));
@@ -2327,8 +2307,8 @@ h2{font:700 13px/1.2 Overpass,sans-serif;text-transform:uppercase;letter-spacing
 .qc i{width:26px;height:26px;font-size:13px}
 nav{padding-top:22px}
 nav button{height:46px}
-nav button[aria-current=page]{background:#F4C54A38;color:var(--top)}
-nav button[aria-current=page] svg{stroke:var(--top)}
+nav button:is([aria-current=page],[aria-current=true]){background:#F4C54A38;color:var(--top)}
+nav button:is([aria-current=page],[aria-current=true]) svg{stroke:var(--top)}
 .hero{border-radius:26px;margin-top:18px}
 .avs{border-radius:14px}
 </style><style id="v4">
@@ -2506,17 +2486,12 @@ body[data-view=home] header h1 #appname{font-size:calc(30px*var(--ts));line-heig
 header{--skbg:light-dark(#EEF3F2,#121B1D)}
 .sky{height:58px!important;opacity:.7!important;color:light-dark(#7FB0B8,#3C6F78)!important;transition:opacity .35s,transform .35s}
 header.live .sky{opacity:0!important;transform:translateY(8px)}
-.hroad{position:absolute;left:0;right:0;bottom:5px;border-top:2px dashed light-dark(#7FB0B8,#3C6F78);opacity:0;pointer-events:none;z-index:1;transition:opacity .3s}
-.rbus{position:absolute;bottom:2px;z-index:2;pointer-events:none;transform:translateX(-50%);transition:left 1.2s ease,opacity .3s;opacity:0}
-header.live .hroad{opacity:.7}header.live .rbus{opacity:1}
-.rbus[hidden]{display:none}
-body.hc .hroad,body.hc .rbus{display:none}
 body[data-view=home] .hl:not([hidden]){display:block}
 header:not(.live) .hl,body[data-view=home] header:not(.live) .hl:not([hidden]){display:none}
 .hwk{width:42px;height:34px;border-radius:10px;background:var(--river);display:grid;place-items:center;flex:none}.hwk svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-body[data-view=map] header.live{padding-bottom:12px}body[data-view=map] .hroad,body[data-view=map] .rbus{display:none}
+body[data-view=map] header.live{padding-bottom:12px}
 header.live{padding-bottom:22px}
-@media (prefers-reduced-motion:reduce){.sky,.rbus,.hroad{transition:none}}
+@media (prefers-reduced-motion:reduce){.sky{transition:none}}
 /* ===== v10: Inicio más simple ===== */
 .hbar{display:flex;gap:8px;align-items:center;margin:14px 16px 6px}
 .hsearch{flex:1;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font:600 16px Overpass,sans-serif;color:var(--mute);text-align:left;min-height:48px}
@@ -2700,7 +2675,6 @@ body.hc .soc,body.hc .ovc{background:var(--card);border-color:var(--ink)}
 @media (min-width:768px) and (min-height:500px){
 :root{--sbw:100px}
 nav{position:fixed!important;left:0;top:0;bottom:0;width:var(--sbw);margin:0!important;border-radius:0!important;flex-direction:column;justify-content:flex-start;gap:6px!important;padding:calc(14px + env(safe-area-inset-top)) 10px 16px!important;border:0!important;border-right:1px solid var(--line)!important;box-shadow:none!important;background:light-dark(#FFFFFF,#121B1D)!important;z-index:25}
-nav .road{display:none}
 nav button{flex:none!important;width:100%;height:68px!important;font-size:13px!important}
 .sbrand{display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 0 18px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .sbrand .mark{display:grid!important;width:46px;height:46px;border-radius:15px;background:var(--top);display:grid;place-items:center;box-shadow:0 6px 18px light-dark(#0E6B7840,#36C3D133)}
@@ -2747,7 +2721,7 @@ nav button svg{width:22px;height:22px}
 }
 @media (hover:hover) and (pointer:fine){
 button,a,label.r-day,select{cursor:pointer}
-nav button:not([aria-current=page]):hover{background:var(--soft);color:var(--ink)}
+nav button:not(:is([aria-current=page],[aria-current=true])):hover{background:var(--soft);color:var(--ink)}
 .row:hover,.frt:hover,.qc:hover{filter:brightness(.97)}
 }
 
@@ -2810,7 +2784,6 @@ nav button:not([aria-current=page]):hover{background:var(--soft);color:var(--ink
 #hbar{display:none}
 /* el próximo bus vive en Inicio; en el resto, cabecera corta */
 header .hl[data-k=home],header .hl[data-k=next],header .hl[data-k=none]{display:none!important}
-body[data-view=routes] .hroad,body[data-view=news] .hroad,body[data-view=lines] .hroad,body[data-view=stops] .hroad,body[data-view=info] .hroad,body[data-view=detail] .hroad{display:none}
 .vj{position:relative}.vj:not(.on){margin-bottom:8px}
 .tk{position:relative;border-radius:26px;background:var(--card);box-shadow:0 14px 34px light-dark(#13262b1c,#0007)}
 .tkh{display:flex;align-items:center;gap:10px;padding:18px 18px 0;color:var(--mute);font-size:calc(14px*var(--ts))}
@@ -2844,10 +2817,9 @@ html[data-ts] .r-tm{flex-wrap:wrap}
 #sheet .x{font-size:28px}
 .onbsc{background:linear-gradient(var(--s1),var(--s2))}
 
-/* cabecera: la silueta de tu zona, la carretera y el busecito */
-header .sky,header.live .sky{opacity:.75!important;transform:none!important;height:44px!important;bottom:7px!important;color:light-dark(#8CBCC4,#2F636D)!important}
-header,header.live{padding-bottom:50px!important}
-.hroad{opacity:.8!important}header .rbus{opacity:1}
+/* cabecera: la silueta de tu zona */
+header .sky,header.live .sky{opacity:.75!important;transform:none!important;height:44px!important;bottom:0!important;color:light-dark(#8CBCC4,#2F636D)!important}
+header,header.live{padding-bottom:44px!important}
 body.hc header,body[data-view=map] header,body[data-view=map] header.live{padding-bottom:10px!important}
 body.hc header .sky,body[data-view=map] header .sky{opacity:0!important}
 /* tarjeta azul ría */
@@ -2901,6 +2873,18 @@ body.hc header .sky,body[data-view=map] header .sky{opacity:0!important}
 .hrs span{font:700 calc(18px*var(--ts))/1 var(--head);padding:7px 0;font-variant-numeric:tabular-nums}.hrs span.past{opacity:.42}.grid span.nx{background:#F4C54A;color:#13262B}.hrs span.nx{background:#F4C54A;color:#13262B;padding:7px 11px;border-radius:10px;margin:0 -4px}
 .row .ln{text-align:right;flex:none}.row .ln b{display:block;font:700 calc(20px*var(--ts))/1.1 var(--head)}.row .ln small{color:var(--mute)!important;font-weight:500!important;font-size:calc(13px*var(--ts))}.row.off{opacity:.6}
 .acts{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}.acts .pill{width:100%;margin:0;min-height:50px;justify-content:center;text-align:center;border-radius:16px}.acts .go{order:-1;grid-column:1/-1}
+/* barra de secciones: una pastilla que se desliza hasta la que tocas */
+.nind{display:none}#nv-dot{top:5px;left:calc(50% + 9px)}
+.xseg{background:var(--card);border-radius:20px;padding:5px;gap:0;box-shadow:0 6px 18px light-dark(#13262b12,#0005)}.xseg button{height:44px;border-radius:15px;color:var(--mute)}.xseg button[aria-pressed=true]{background:linear-gradient(168deg,#158C9C,#0E6B78 70%);color:#fff;box-shadow:0 5px 14px #0E6B7840}
+nav button:is([aria-current=page],[aria-current=true]) svg{stroke:#FFD45E!important}nav button:focus-visible{outline:3px solid var(--toxo);outline-offset:-3px}
+@media (max-width:767.98px),(max-height:499.98px){
+body nav{padding:6px;gap:0;border-radius:28px;border:0;box-shadow:0 14px 34px light-dark(#13262B33,#000a),0 0 0 1px light-dark(#13262B0d,#ffffff14)}
+body nav button{height:calc(38px + 18px*var(--ts));min-width:0;border-radius:22px;gap:3px;z-index:1;transition:color .25s}
+body nav button:is([aria-current=page],[aria-current=true]){background:none;box-shadow:none;color:#fff}
+nav button svg{width:25px;height:25px;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}nav button:is([aria-current=page],[aria-current=true]) svg{transform:translateY(-1px) scale(1.06)}
+.nind{display:block;position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);border-radius:22px;background:linear-gradient(168deg,#1A96A7,#0E6B78 65%,#0A5662);box-shadow:inset 0 1px 0 #ffffff4d,0 6px 16px #0E6B7855;transform:translateX(calc(var(--i,0)*100%));transition:transform .42s cubic-bezier(.3,1.2,.4,1)}
+}
+@media (prefers-reduced-motion:reduce){.nind,nav button svg{transition:none!important}}
 </style>
 
 </body>
