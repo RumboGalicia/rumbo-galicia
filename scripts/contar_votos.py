@@ -10,7 +10,7 @@ Las zonas ya disponibles se leen de OZ_ON en www/index.html, para no repetir la 
 import collections, csv, datetime, json, os, re, sys, unicodedata
 
 MINIMO, MAX_MIN = 25, 5
-CORTE = datetime.datetime(2026, 12, 24, 11, 30)   # desde entonces el formulario no pide iniciar sesión
+CORTE = datetime.datetime(2026, 12, 26, 0, 0)   # día en que salió la 3.18; desde entonces cada voto lleva código
 WWW = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'www')
 SALIDA = os.path.join(WWW, 'votos.json')
 
