@@ -41,3 +41,8 @@ Redactar `store/FICHA-TIENDA.md` y `store/WIDGET.md` (no existen todavía) y las
 - La versión web instalable que solo estaba en el zip de Netlify (`manifest.json`, `sw.js`, etiquetas en `<head>`) está ahora en `www/`. El service worker no se registra dentro de Capacitor.
   Corregido en `sw.js`: en GitHub Pages (ruta `/repo/...`) los horarios se servían siempre de la caché; ahora van primero a la red. Caché `rg-v2`.
 - Documentos puestos al día con la versión real (3.13.0).
+
+## Avisos que se abren (3.18.1, 31/12/2026)
+- La app detecta sola los días especiales (hoy y dos días más) con los horarios oficiales: «pocos» (menos del 65 % de los buses del mismo día de otra semana) y «antes» (la mayoría de las líneas frecuentes acaba 45 min antes o más). Funciones `diaEspecial`, `autoDias`, `renderAviso` en index.html. No se cuentan las líneas escolares.
+- `www/avisos.json` es una lista de avisos escritos a mano. Campos: `id`, `tipo` (obra, retraso, cambio, info), `es` y `gl` (texto corto, obligatorios), y opcionales `titulo` y `detalle` (`{"es":…,"gl":…}`; el detalle puede ser una lista de párrafos), `enlace` (solo https), `desde`, `hasta`, `dia` (AAAAMMDD: se abre con los horarios de ese día y sustituye al aviso automático), `lineas`, `paradas`.
+- `www/lib/maplibre-gl.js` 4.7.1 lleva un parche propio (`rgLimpia`) en los créditos del mapa. Al actualizar la librería, usar 6.4.1 o posterior (CVE-2026-85061) y quitarlo.

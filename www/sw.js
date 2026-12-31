@@ -3,7 +3,7 @@
    - Resto de archivos propios (librerías, fuentes, mapa sin conexión, iconos): primero la copia guardada.
    - Los mapas en línea (OpenFreeMap) y las rutas a pie (OSRM) no se guardan: siempre van a la red. */
 
-const VERSION = 'rg-v5';
+const VERSION = 'rg-v6';
 const SHELL = [
   './',
   'index.html',
@@ -46,14 +46,14 @@ self.addEventListener('fetch', (e) => {
   if (isNet) {
     e.respondWith(
       fetch(req).then((res) => {
-        if (res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
+        if (res.ok) { const copia = res.clone(); e.waitUntil(caches.open(VERSION).then((c) => c.put(req, copia))); }
         return res;
       }).catch(() => caches.match(req).then((r) => r || caches.match('index.html')))
     );
   } else {
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-        if (res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
+        if (res.ok) { const copia = res.clone(); e.waitUntil(caches.open(VERSION).then((c) => c.put(req, copia))); }
         return res;
       }))
     );
