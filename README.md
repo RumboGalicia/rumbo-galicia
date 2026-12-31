@@ -51,7 +51,7 @@ Regístrate gratis en https://nap.transportes.gob.es y guarda tu clave como secr
 
 ### «Pide tu zona» (votación automática)
 Cada voto llega al formulario de Google de Rumbo como «Concello #código». `.github/workflows/votos.yml` los cuenta cada noche con
-`scripts/contar_votos.py` (un voto por móvil, vale el último), guarda `www/votos.json` y publica la web. Al empezar el mes marca la ganadora.
+`scripts/contar_votos.py` (un voto por móvil, vale el último), guarda `www/votos.json` y publica la web. Los días 1 y 15 cierra la ronda y marca la ganadora, si llega a 25 votos.
 Preparación, una sola vez: desactivar «Limitar a 1 respuesta» en el formulario, vincularlo a una hoja de cálculo, publicar esa hoja
 en la web como CSV y guardar el enlace en el secreto `VOTOS_CSV` del repositorio.
 Al añadir una zona, actualiza `OZ_ON` en `www/index.html`: el recuento la quita solo de la clasificación.

@@ -5,7 +5,8 @@ El CSV son las respuestas del formulario de Google (Marca temporal, zona). Regla
 - Cada móvil (código tras «#») cuenta una vez: vale su último voto.
 - Los votos sin código solo cuentan si son anteriores a CORTE (el formulario de antes, con inicio de sesión).
 - Más de MAX_MIN votos a la misma zona en el mismo minuto se descartan (rachas automáticas).
-- Al empezar un mes gana la zona con más votos del mes anterior, si llega a MINIMO. Las demás conservan los suyos.
+- Los días 1 y 15 se cierra la ronda: gana la zona con más votos hasta ese momento, si llega a MINIMO. Las demás conservan los suyos.
+- «ronda» es el día en que se cierra la ronda abierta (AAAA-MM-DD).
 Las zonas ya disponibles se leen de OZ_ON en www/index.html, para no repetir la lista."""
 import collections, csv, datetime, json, os, re, sys, unicodedata
 
@@ -52,6 +53,11 @@ def contar(filas, antes_de=None):
     return sorted(n.items(), key=lambda x: (-x[1], t[x[0]])), fuera
 
 
+def cierre(d):
+    """Primer cierre de ronda (día 1 o 15) posterior a d."""
+    return d.replace(day=15) if d.day < 15 else (d.replace(day=1) + datetime.timedelta(days=32)).replace(day=1)
+
+
 def main():
     hoy = datetime.date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else datetime.date.today()
     with open(sys.argv[1], encoding='utf-8-sig', newline='') as fh: crudas = list(csv.reader(fh))
@@ -66,15 +72,17 @@ def main():
     filas.sort(key=lambda x: x[0])
     viejo = json.load(open(SALIDA, encoding='utf-8')) if os.path.exists(SALIDA) else {}
     if viejo.get('total', 0) > 2 * len(filas): sys.exit('Faltan más de la mitad de los votos: no se cambia la clasificación')
-    gana, ronda, mes = viejo.get('ganadoras', []), viejo.get('ronda', '2027-01'), hoy.strftime('%Y-%m')
-    if mes > ronda:   # cierra la ronda anterior con los votos de antes del día 1
-        cl, _ = contar(filas, datetime.datetime(hoy.year, hoy.month, 1))
+    gana, ronda = viejo.get('ganadoras', []), viejo.get('ronda') or cierre(hoy).isoformat()
+    if len(ronda) == 7: ronda += '-15'   # antes las rondas eran de un mes entero («2027-01»)
+    ronda = datetime.date.fromisoformat(ronda)
+    while hoy >= ronda:   # normalmente una vuelta; más si el recuento estuvo parado
+        cl, _ = contar(filas, datetime.datetime(ronda.year, ronda.month, ronda.day))
         libres = [(z, n) for z, n in cl if not servida(z) and z not in {g['zona'] for g in gana}]
-        if libres and libres[0][1] >= MINIMO: gana = gana + [{'mes': ronda, 'zona': libres[0][0], 'votos': libres[0][1]}]
-        ronda = mes
+        if libres and libres[0][1] >= MINIMO: gana = gana + [{'cierre': ronda.isoformat(), 'zona': libres[0][0], 'votos': libres[0][1]}]
+        ronda = cierre(ronda)
     cl, fuera = contar(filas)
     zonas = [[z, n] for z, n in cl if not servida(z) and z not in {g['zona'] for g in gana}]
-    nuevo = {'actualizado': hoy.isoformat(), 'ronda': ronda, 'minimo': MINIMO, 'total': sum(n for _, n in zonas), 'zonas': zonas, 'ganadoras': gana}
+    nuevo = {'actualizado': hoy.isoformat(), 'ronda': ronda.isoformat(), 'minimo': MINIMO, 'total': sum(n for _, n in zonas), 'zonas': zonas, 'ganadoras': gana}
     # sin cambios no se toca el archivo, salvo una vez por semana: así GitHub no apaga las tareas por falta de actividad (60 días)
     igual = {k: v for k, v in viejo.items() if k != 'actualizado'} == {k: v for k, v in nuevo.items() if k != 'actualizado'}
     reciente = viejo.get('actualizado') and (hoy - datetime.date.fromisoformat(viejo['actualizado'])).days < 7
